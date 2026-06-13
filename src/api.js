@@ -1,6 +1,18 @@
 'use strict';
 
 /**
+ * Pick Graph or Outlook-REST field/value based on backend kind.
+ * @template T
+ * @param {import('./types').Backend} backend
+ * @param {T} graphValue
+ * @param {T} restValue
+ * @returns {T}
+ */
+function field(backend, graphValue, restValue) {
+  return backend.kind === 'graph' ? graphValue : restValue;
+}
+
+/**
  * @param {string} token
  * @param {import('./types').Backend|null|undefined} backend
  * @param {'json'|'bytes'} [kind]
@@ -25,24 +37,14 @@ function authHeaders(token, backend, kind = 'json') {
 }
 
 /**
- * @param {Response} res
- * @param {string} bodyText
+ * Generate diagnostic hints from an API error response.
+ * @param {string} detail
+ * @param {import('./types').Backend|null|undefined} backend
  * @param {string} token
- * @param {import('./types').Backend} backend
  * @param {string} url
- * @returns {Error}
+ * @returns {string[]}
  */
-function buildApiError(res, bodyText, token, backend, url) {
-  let detail = bodyText.trim();
-  try {
-    const j = JSON.parse(bodyText);
-    if (j?.error?.message) {
-      detail = `${j.error.code || 'Error'}: ${j.error.message}`;
-    }
-  } catch {
-    // ignore parse errors and keep the original bodyText as detail
-  }
-
+function buildErrorHints(detail, backend, token, url) {
   const jwt = /** @type {import('./types').JwtResult|null} */ (inspectJwt(token));
   const aud = String(jwt?.payload?.aud || '');
   const scp = String(jwt?.payload?.scp || '');
@@ -78,6 +80,30 @@ function buildApiError(res, bodyText, token, backend, url) {
   if (/expired/i.test(detail)) {
     hints.push('token may be expired; reload Outlook and copy a fresh request');
   }
+
+  return hints;
+}
+
+/**
+ * @param {Response} res
+ * @param {string} bodyText
+ * @param {string} token
+ * @param {import('./types').Backend} backend
+ * @param {string} url
+ * @returns {Error}
+ */
+function buildApiError(res, bodyText, token, backend, url) {
+  let detail = bodyText.trim();
+  try {
+    const j = JSON.parse(bodyText);
+    if (j?.error?.message) {
+      detail = `${j.error.code || 'Error'}: ${j.error.message}`;
+    }
+  } catch {
+    // ignore parse errors and keep the original bodyText as detail
+  }
+
+  const hints = buildErrorHints(detail, backend, token, url);
 
   let msg = `${res.status} ${res.statusText}`;
   if (detail) msg += ` — ${detail}`;
@@ -179,9 +205,9 @@ async function resolveBackend(token) {
  * @returns {string}
  */
 function topFoldersUrl(backend) {
-  return backend.kind === 'graph'
-    ? `${backend.base}/me/mailFolders?$top=100&$select=id,displayName,totalItemCount`
-    : `${backend.base}/me/mailfolders?$top=100&$select=Id,DisplayName,TotalItemCount`;
+  const seg = field(backend, 'mailFolders', 'mailfolders');
+  const select = field(backend, 'id,displayName,totalItemCount', 'Id,DisplayName,TotalItemCount');
+  return `${backend.base}/me/${seg}?$top=100&$select=${select}`;
 }
 
 /**
@@ -190,9 +216,9 @@ function topFoldersUrl(backend) {
  * @returns {string}
  */
 function childFoldersUrl(backend, folderId) {
-  return backend.kind === 'graph'
-    ? `${backend.base}/me/mailFolders/${encodeURIComponent(folderId)}/childFolders?$top=100`
-    : `${backend.base}/me/mailfolders/${encodeURIComponent(folderId)}/childfolders?$top=100`;
+  const seg = field(backend, 'mailFolders', 'mailfolders');
+  const sub = field(backend, 'childFolders', 'childfolders');
+  return `${backend.base}/me/${seg}/${encodeURIComponent(folderId)}/${sub}?$top=100`;
 }
 
 /**
@@ -201,9 +227,13 @@ function childFoldersUrl(backend, folderId) {
  * @returns {string}
  */
 function messagesUrl(backend, folderId) {
-  return backend.kind === 'graph'
-    ? `${backend.base}/me/mailFolders/${encodeURIComponent(folderId)}/messages?$top=100&$select=id,subject,receivedDateTime,sentDateTime,createdDateTime,from,hasAttachments`
-    : `${backend.base}/me/mailfolders/${encodeURIComponent(folderId)}/messages?$top=100&$select=Id,Subject,ReceivedDateTime,SentDateTime,LastModifiedDateTime,From,HasAttachments`;
+  const seg = field(backend, 'mailFolders', 'mailfolders');
+  const select = field(
+    backend,
+    'id,subject,receivedDateTime,sentDateTime,createdDateTime,from,hasAttachments',
+    'Id,Subject,ReceivedDateTime,SentDateTime,LastModifiedDateTime,From,HasAttachments',
+  );
+  return `${backend.base}/me/${seg}/${encodeURIComponent(folderId)}/messages?$top=100&$select=${select}`;
 }
 
 /**
@@ -221,9 +251,11 @@ function mimeUrl(backend, messageId) {
  * @returns {import('./types').NormalizedFolder}
  */
 function normalizeFolder(raw, backend) {
-  return backend.kind === 'graph'
-    ? { id: raw.id, displayName: raw.displayName, totalItemCount: raw.totalItemCount ?? 0 }
-    : { id: raw.Id, displayName: raw.DisplayName, totalItemCount: raw.TotalItemCount ?? 0 };
+  return {
+    id: field(backend, raw.id, raw.Id),
+    displayName: field(backend, raw.displayName, raw.DisplayName),
+    totalItemCount: field(backend, raw.totalItemCount ?? 0, raw.TotalItemCount ?? 0),
+  };
 }
 
 /**
@@ -232,23 +264,18 @@ function normalizeFolder(raw, backend) {
  * @returns {import('./types').NormalizedMessage}
  */
 function normalizeMessage(raw, backend) {
-  return backend.kind === 'graph'
-    ? {
-        id: raw.id,
-        subject: raw.subject,
-        receivedDateTime: raw.receivedDateTime,
-        sentDateTime: raw.sentDateTime,
-        createdDateTime: raw.createdDateTime,
-        fromAddress: raw.from?.emailAddress?.address || 'unknown',
-      }
-    : {
-        id: raw.Id,
-        subject: raw.Subject,
-        receivedDateTime: raw.ReceivedDateTime,
-        sentDateTime: raw.SentDateTime,
-        createdDateTime: raw.LastModifiedDateTime,
-        fromAddress: raw.From?.EmailAddress?.Address || 'unknown',
-      };
+  return {
+    id: field(backend, raw.id, raw.Id),
+    subject: field(backend, raw.subject, raw.Subject),
+    receivedDateTime: field(backend, raw.receivedDateTime, raw.ReceivedDateTime),
+    sentDateTime: field(backend, raw.sentDateTime, raw.SentDateTime),
+    createdDateTime: field(backend, raw.createdDateTime, raw.LastModifiedDateTime),
+    fromAddress: field(
+      backend,
+      raw.from?.emailAddress?.address || 'unknown',
+      raw.From?.EmailAddress?.Address || 'unknown',
+    ),
+  };
 }
 
 /**

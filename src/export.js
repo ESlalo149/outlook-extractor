@@ -12,32 +12,18 @@ async function runExport(token, backend, rootDir) {
   };
 
   /**
-   * @param {any} rawFolder
-   * @param {FileSystemDirectoryHandle} parentDir
-   * @param {number} [depth]
+   * @param {string} folderId
+   * @param {FileSystemDirectoryHandle} dir
+   * @param {{ names: Set<string>, keys: Set<string> }} existing
+   * @param {number} depth
    */
-  async function exportFolder(rawFolder, parentDir, depth = 0) {
-    assertNotAborted();
-
-    if (depth >= MAX_FOLDER_DEPTH) {
-      log('Skipping deep nesting at depth ' + depth);
-      return;
-    }
-
-    const folder = normalizeFolder(rawFolder, backend);
-    const folderName = safePart(folder.displayName || 'folder', 'folder', MAX_DIRNAME_BYTES);
-    const dir = await getOrCreateDir(parentDir, folderName);
-    const existing = await scanExisting(dir);
-
+  async function exportMessagesForFolder(folderId, dir, existing, depth) {
     const pad = '  '.repeat(depth);
-    log(`${pad}Folder: ${folderName}`);
-    setStatus(`Exporting: ${folderName}`);
-
     let seen = 0;
     let saved = 0;
     let skipped = 0;
 
-    for await (const rawMsg of paged(token, backend, messagesUrl(backend, folder.id))) {
+    for await (const rawMsg of paged(token, backend, messagesUrl(backend, folderId))) {
       assertNotAborted();
       seen += 1;
 
@@ -69,6 +55,31 @@ async function runExport(token, backend, rootDir) {
     }
 
     log(`${pad}  messages complete: seen=${seen}, saved=${saved}, skipped=${skipped}`);
+  }
+
+  /**
+   * @param {any} rawFolder
+   * @param {FileSystemDirectoryHandle} parentDir
+   * @param {number} [depth]
+   */
+  async function exportFolder(rawFolder, parentDir, depth = 0) {
+    assertNotAborted();
+
+    if (depth >= MAX_FOLDER_DEPTH) {
+      log('Skipping deep nesting at depth ' + depth);
+      return;
+    }
+
+    const folder = normalizeFolder(rawFolder, backend);
+    const folderName = safePart(folder.displayName || 'folder', 'folder', MAX_DIRNAME_BYTES);
+    const dir = await getOrCreateDir(parentDir, folderName);
+    const existing = await scanExisting(dir);
+
+    const pad = '  '.repeat(depth);
+    log(`${pad}Folder: ${folderName}`);
+    setStatus(`Exporting: ${folderName}`);
+
+    await exportMessagesForFolder(folder.id, dir, existing, depth);
 
     if (state.includeSubfolders) {
       for await (const childRaw of paged(token, backend, childFoldersUrl(backend, folder.id))) {
