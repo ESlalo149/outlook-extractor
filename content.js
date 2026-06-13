@@ -16,7 +16,6 @@
     const existing = document.getElementById(APP_ID);
     if (existing) existing.remove();
 
-    const ONLY_TOP_LEVEL_FOLDERS = null;
     const REQUEST_DELAY_MS = 120;
     const MAX_FILENAME_BYTES = 180;
     const MAX_DIRNAME_BYTES = 80;
@@ -313,8 +312,8 @@
 
     function topFoldersUrl(backend) {
         return backend.kind === 'graph'
-            ? `${backend.base}/me/mailFolders?$top=100`
-            : `${backend.base}/me/mailfolders?$top=100`;
+            ? `${backend.base}/me/mailFolders?$top=100&$select=id,displayName,totalItemCount`
+            : `${backend.base}/me/mailfolders?$top=100&$select=Id,DisplayName,TotalItemCount`;
     }
 
     function childFoldersUrl(backend, folderId) {
@@ -335,8 +334,8 @@
 
     function normalizeFolder(raw, backend) {
         return backend.kind === 'graph'
-            ? { id: raw.id, displayName: raw.displayName }
-            : { id: raw.Id, displayName: raw.DisplayName };
+            ? { id: raw.id, displayName: raw.displayName, totalItemCount: raw.totalItemCount ?? 0 }
+            : { id: raw.Id, displayName: raw.DisplayName, totalItemCount: raw.TotalItemCount ?? 0 };
     }
 
     function normalizeMessage(raw, backend) {
@@ -483,7 +482,10 @@
     const state = {
         rootDir: null,
         exporting: false,
-        abort: false
+        abort: false,
+        folders: [],
+        selectedFolders: new Set(),
+        includeSubfolders: true
     };
 
     ui.tokenInput.addEventListener('input', updateButtons);
@@ -492,11 +494,17 @@
     ui.startBtn.addEventListener('click', startExport);
     ui.stopBtn.addEventListener('click', stopExport);
 
-    requestCachedToken().then((response) => {
+    requestCachedToken().then(async (response) => {
         if (response?.token) {
             ui.tokenInput.value = response.token;
             log('Token auto-detected from Outlook network requests.');
             updateButtons();
+            try {
+                const bk = await resolveBackend(response.token);
+                await fetchAndShowFolders(response.token, bk);
+            } catch (e) {
+                log('Auto-load folders failed (try Test token):', e?.message || String(e));
+            }
         } else {
             log('Open Outlook mail to auto-detect token, or paste one manually below.');
         }
@@ -543,6 +551,9 @@
         ui.testBtn.disabled = state.exporting || !hasToken;
         ui.startBtn.disabled = state.exporting || !hasToken || !hasFolder;
         ui.stopBtn.disabled = !state.exporting;
+
+        const folderInputs = ui.folderList.querySelectorAll('input, button');
+        folderInputs.forEach((el) => { el.disabled = state.exporting; });
     }
 
     function setupDrag(panel, header, onToggle) {
@@ -669,9 +680,117 @@
             );
             log(`Mail probe OK: ${folderProbe.value?.length ?? 0} item(s) returned in probe`);
             log('Token test PASSED.');
+
+            await fetchAndShowFolders(token, backend);
         } catch (err) {
             log('ERROR:', err?.message || String(err));
         }
+    }
+
+    async function fetchAndShowFolders(token, backend) {
+        state.folders = [];
+        state.selectedFolders = new Set();
+        ui.folderList.innerHTML = '<div class="oeml-folder-loading">Loading folders...</div>';
+
+        try {
+            const rawFolders = [];
+            for await (const item of paged(token, backend, topFoldersUrl(backend))) {
+                rawFolders.push(normalizeFolder(item, backend));
+            }
+
+            state.folders = rawFolders;
+            state.selectedFolders = new Set(rawFolders.map((f) => f.id));
+
+            renderFolderCheckboxes();
+            log(`${rawFolders.length} folder(s) loaded.`);
+        } catch (err) {
+            log('ERROR loading folders:', err?.message || String(err));
+            ui.folderList.innerHTML = '<div class="oeml-folder-error">Failed to load folders.</div>';
+            state.folders = [];
+        }
+
+        updateButtons();
+    }
+
+    function renderFolderCheckboxes() {
+        const container = ui.folderList;
+        container.innerHTML = '';
+
+        if (!state.folders.length) {
+            container.innerHTML = '<div class="oeml-folder-muted">No folders loaded. Test your token first.</div>';
+            return;
+        }
+
+        const selectAll = document.createElement('button');
+        selectAll.className = 'oeml-folder-btn';
+        selectAll.textContent = 'Select all';
+        selectAll.addEventListener('click', () => {
+            state.folders.forEach((f) => state.selectedFolders.add(f.id));
+            refreshFolderChecks();
+        });
+
+        const deselectAll = document.createElement('button');
+        deselectAll.className = 'oeml-folder-btn';
+        deselectAll.textContent = 'Deselect all';
+        deselectAll.addEventListener('click', () => {
+            state.selectedFolders.clear();
+            refreshFolderChecks();
+        });
+
+        const btnWrap = document.createElement('div');
+        btnWrap.className = 'oeml-folder-btns';
+        btnWrap.append(selectAll, deselectAll);
+
+        container.append(btnWrap);
+
+        state.folders.forEach((f) => {
+            const label = document.createElement('label');
+            label.className = 'oeml-folder-item';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = state.selectedFolders.has(f.id);
+            cb.addEventListener('change', () => {
+                if (cb.checked) state.selectedFolders.add(f.id);
+                else state.selectedFolders.delete(f.id);
+            });
+
+            const span = document.createElement('span');
+            span.textContent = f.displayName || '(unnamed)';
+
+            const count = document.createElement('span');
+            count.className = 'oeml-folder-count';
+            count.textContent = `${f.totalItemCount ?? 0}`;
+
+            label.append(cb, span, count);
+            container.append(label);
+        });
+
+        const subRow = document.createElement('label');
+        subRow.className = 'oeml-folder-item oeml-folder-sub';
+
+        const subCb = document.createElement('input');
+        subCb.type = 'checkbox';
+        subCb.checked = state.includeSubfolders;
+        subCb.addEventListener('change', () => {
+            state.includeSubfolders = subCb.checked;
+        });
+
+        const subSpan = document.createElement('span');
+        subSpan.textContent = 'Include subfolders';
+
+        subRow.append(subCb, subSpan);
+        container.append(subRow);
+    }
+
+    function refreshFolderChecks() {
+        const cbs = ui.folderList.querySelectorAll('input[type="checkbox"]');
+        const folders = ui.folderList.querySelectorAll('.oeml-folder-item input[type="checkbox"]');
+        folders.forEach((cb, i) => {
+            if (i < state.folders.length) {
+                cb.checked = state.selectedFolders.has(state.folders[i].id);
+            }
+        });
     }
 
     async function startExport() {
@@ -781,16 +900,16 @@
 
             log(`${pad}  messages complete: seen=${seen}, saved=${saved}, skipped=${skipped}`);
 
-            for await (const childRaw of paged(token, backend, childFoldersUrl(backend, folder.id))) {
-                await exportFolder(childRaw, dir, depth + 1);
+            if (state.includeSubfolders) {
+                for await (const childRaw of paged(token, backend, childFoldersUrl(backend, folder.id))) {
+                    await exportFolder(childRaw, dir, depth + 1);
+                }
             }
         }
 
         for await (const rawFolder of paged(token, backend, topFoldersUrl(backend))) {
             const folder = normalizeFolder(rawFolder, backend);
-            if (ONLY_TOP_LEVEL_FOLDERS && !ONLY_TOP_LEVEL_FOLDERS.includes(folder.displayName)) {
-                continue;
-            }
+            if (!state.selectedFolders.has(folder.id)) continue;
             await exportFolder(rawFolder, rootDir, 0);
         }
     }
@@ -907,6 +1026,89 @@
 #${APP_ID} .oeml-status {
   color: #d0d0ff;
 }
+#${APP_ID} .oeml-folder-section {
+  margin: 4px 0;
+}
+#${APP_ID} .oeml-folder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+#${APP_ID} .oeml-folder-reload {
+  background: none;
+  border: 1px solid #555;
+  color: #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 6px;
+  line-height: 1.6;
+}
+#${APP_ID} .oeml-folder-reload:hover {
+  background: rgba(255,255,255,0.08);
+}
+#${APP_ID} .oeml-folder-list {
+  max-height: 200px;
+  overflow-y: auto;
+  background: rgba(0,0,0,0.35);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+#${APP_ID} .oeml-folder-btns {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+#${APP_ID} .oeml-folder-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid #444;
+  color: #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 10px;
+  padding: 2px 8px;
+}
+#${APP_ID} .oeml-folder-btn:hover {
+  background: rgba(255,255,255,0.14);
+}
+#${APP_ID} .oeml-folder-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 2px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+#${APP_ID} .oeml-folder-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: #888;
+  padding-left: 8px;
+}
+#${APP_ID} .oeml-folder-item input[type="checkbox"] {
+  accent-color: #0f6cbd;
+  flex-shrink: 0;
+}
+#${APP_ID} .oeml-folder-sub {
+  margin-top: 4px;
+  border-top: 1px solid #333;
+  padding-top: 6px;
+  font-style: italic;
+}
+#${APP_ID} .oeml-folder-loading,
+#${APP_ID} .oeml-folder-error,
+#${APP_ID} .oeml-folder-muted {
+  padding: 6px 2px;
+  font-size: 11px;
+  color: #aaa;
+}
+#${APP_ID} .oeml-folder-error {
+  color: #f88;
+}
 #${APP_ID} .oeml-log {
   padding: 8px;
   max-height: 45vh;
@@ -973,6 +1175,38 @@
         tokenInput.placeholder = 'Auto-detected from Outlook. Paste manually if needed.';
         tokenInput.spellcheck = false;
 
+        const folderSection = document.createElement('div');
+        folderSection.className = 'oeml-folder-section';
+
+        const folderHeader = document.createElement('div');
+        folderHeader.className = 'oeml-folder-header';
+        folderHeader.textContent = 'Folders';
+
+        const folderReload = document.createElement('button');
+        folderReload.className = 'oeml-folder-reload';
+        folderReload.textContent = '↻';
+        folderReload.title = 'Reload folders from server';
+        folderReload.addEventListener('click', async () => {
+            const token = extractBearerToken(ui.tokenInput.value);
+            ui.tokenInput.value = token;
+            updateButtons();
+            if (!token) { log('Paste a token first.'); return; }
+            try {
+                const backend = await resolveBackend(token);
+                await fetchAndShowFolders(token, backend);
+            } catch (err) {
+                log('ERROR:', err?.message || String(err));
+            }
+        });
+
+        folderHeader.append(folderReload);
+
+        const folderList = document.createElement('div');
+        folderList.className = 'oeml-folder-list';
+        folderList.innerHTML = '<div class="oeml-folder-muted">Test your token to load folders.</div>';
+
+        folderSection.append(folderHeader, folderList);
+
         const buttons = document.createElement('div');
         buttons.className = 'oeml-buttons';
 
@@ -991,7 +1225,7 @@
         logBox.className = 'oeml-log';
         logBox.tabIndex = 0;
 
-        body.append(help, tokenInput, buttons, status, logBox);
+        body.append(help, tokenInput, folderSection, buttons, status, logBox);
         panel.append(header, body);
         document.body.appendChild(panel);
 
@@ -1001,6 +1235,8 @@
             toggle,
             stateBadge,
             tokenInput,
+            folderSection,
+            folderList,
             pickBtn,
             testBtn,
             startBtn,
