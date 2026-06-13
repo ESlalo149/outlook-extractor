@@ -31,7 +31,8 @@ const state = {
     abort: false,
     folders: [],
     selectedFolders: new Set(),
-    includeSubfolders: true
+    includeSubfolders: true,
+    sortByCount: true
 };
 
 ui.tokenInput.addEventListener('input', updateButtons);
@@ -50,6 +51,12 @@ ui.deselectAllBtn.addEventListener('click', () => {
 });
 ui.subCb.addEventListener('change', () => {
     state.includeSubfolders = ui.subCb.checked;
+});
+ui.sortBtn.addEventListener('click', () => {
+    state.sortByCount = !state.sortByCount;
+    ui.sortBtn.textContent = state.sortByCount ? '↓' : '×';
+    ui.sortBtn.title = state.sortByCount ? 'Sort by count (highest first)' : 'Default order';
+    renderFolderCheckboxes();
 });
 
 requestCachedToken().then(async (response) => {

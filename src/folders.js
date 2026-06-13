@@ -34,7 +34,11 @@ function renderFolderCheckboxes() {
         return;
     }
 
-    state.folders.forEach((f) => {
+    const sorted = [...state.folders];
+    if (state.sortByCount) {
+        sorted.sort((a, b) => (b.totalItemCount ?? 0) - (a.totalItemCount ?? 0));
+    }
+    sorted.forEach((f) => {
         const label = document.createElement('label');
         label.className = 'oeml-folder-item';
 

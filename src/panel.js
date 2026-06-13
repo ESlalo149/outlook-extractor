@@ -495,6 +495,11 @@ function buildUI() {
   const folderControls = document.createElement('div');
   folderControls.className = 'oeml-folder-controls';
 
+  const sortBtn = document.createElement('button');
+  sortBtn.className = 'oeml-folder-btn';
+  sortBtn.textContent = '↓';
+  sortBtn.title = 'Sort by count (highest first)';
+
   const selectAllBtn = document.createElement('button');
   selectAllBtn.className = 'oeml-folder-btn';
   selectAllBtn.textContent = 'All';
@@ -512,7 +517,7 @@ function buildUI() {
   subCb.checked = true;
   subLabel.append(subCb, document.createTextNode(' Subs'));
 
-  folderControls.append(selectAllBtn, deselectAllBtn, subLabel);
+  folderControls.append(sortBtn, selectAllBtn, deselectAllBtn, subLabel);
   folderHeader.append(folderTitleGroup, folderControls);
 
   const folderList = document.createElement('div');
@@ -559,7 +564,8 @@ function buildUI() {
     logBox,
     selectAllBtn,
     deselectAllBtn,
-    subCb
+    subCb,
+    sortBtn
   };
 }
 
