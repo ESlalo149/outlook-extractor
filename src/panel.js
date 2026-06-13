@@ -2,6 +2,9 @@
 
 let logScrollScheduled = false;
 
+/** @type {boolean} */
+let isCollapsed = true;
+
 /**
  * @param {...any} args
  */
@@ -18,7 +21,7 @@ function log(...args) {
     .join(' ');
 
   console.log('[oeml]', ...args);
-  ui.logBox.textContent += line + '\n';
+  ui.logBox.insertAdjacentText('beforeend', line + '\n');
 
   if (!logScrollScheduled) {
     logScrollScheduled = true;
@@ -145,13 +148,9 @@ function setupDrag(panel, header, onToggle) {
 }
 
 /**
- * @returns {import('./types').UIRefs}
+ * @returns {{ header: HTMLDivElement, stateBadge: HTMLSpanElement, helpBtn: HTMLButtonElement, toggle: HTMLSpanElement }}
  */
-function buildUI() {
-  const panel = document.createElement('div');
-  panel.id = APP_ID;
-  panel.className = CLASS_COLLAPSED;
-
+function createHeader() {
   const header = document.createElement('div');
   header.className = 'oeml-header';
 
@@ -179,9 +178,14 @@ function buildUI() {
   headerRight.append(helpBtn, stateBadge, toggle);
   header.append(title, headerRight);
 
-  const body = document.createElement('div');
-  body.className = 'oeml-body';
+  return { header, stateBadge, helpBtn, toggle };
+}
 
+/**
+ * @param {HTMLButtonElement} helpBtn
+ * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement }}
+ */
+function createHelpSection(helpBtn) {
   const help = document.createElement('div');
   help.className = 'oeml-help';
   help.innerHTML = `
@@ -195,6 +199,12 @@ function buildUI() {
       <div class="oeml-note">Exports .eml with attachments embedded. Drag the header to move; click it to collapse/expand.</div>
     `;
 
+  const tokenInput = document.createElement('textarea');
+  tokenInput.className = 'oeml-input';
+  tokenInput.rows = 5;
+  tokenInput.placeholder = 'Auto-detected from Outlook. Paste manually if needed.';
+  tokenInput.spellcheck = false;
+
   helpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   helpBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -205,12 +215,14 @@ function buildUI() {
     tokenInput.classList.toggle('show');
   });
 
-  const tokenInput = document.createElement('textarea');
-  tokenInput.className = 'oeml-input';
-  tokenInput.rows = 5;
-  tokenInput.placeholder = 'Auto-detected from Outlook. Paste manually if needed.';
-  tokenInput.spellcheck = false;
+  return { help, tokenInput };
+}
 
+/**
+ * @returns {{ folderSection: HTMLDivElement, folderList: HTMLDivElement,
+ *   sortBtn: HTMLButtonElement, selectAllBtn: HTMLButtonElement, deselectAllBtn: HTMLButtonElement, subCb: HTMLInputElement }}
+ */
+function createFolderSection() {
   const folderSection = document.createElement('div');
   folderSection.className = 'oeml-folder-section';
 
@@ -277,6 +289,13 @@ function buildUI() {
 
   folderSection.append(folderHeader, folderList);
 
+  return { folderSection, folderList, sortBtn, selectAllBtn, deselectAllBtn, subCb };
+}
+
+/**
+ * @returns {{ buttons: HTMLDivElement, pickBtn: HTMLButtonElement, testBtn: HTMLButtonElement, startBtn: HTMLButtonElement, stopBtn: HTMLButtonElement }}
+ */
+function createButtonBar() {
   const buttons = document.createElement('div');
   buttons.className = 'oeml-buttons';
 
@@ -286,15 +305,47 @@ function buildUI() {
   const stopBtn = makeButton('Stop', '#a4262c');
 
   buttons.append(pickBtn, testBtn, startBtn, stopBtn);
+  return { buttons, pickBtn, testBtn, startBtn, stopBtn };
+}
 
+/**
+ * @returns {HTMLDivElement}
+ */
+function createStatusBar() {
   const status = document.createElement('div');
   status.className = 'oeml-status';
   status.textContent = 'No folder selected.';
+  return status;
+}
 
+/**
+ * @returns {HTMLPreElement}
+ */
+function createLogBox() {
   const logBox = document.createElement('pre');
   logBox.className = 'oeml-log';
   logBox.tabIndex = 0;
+  return logBox;
+}
 
+/**
+ * @returns {import('./types').UIRefs}
+ */
+function buildUI() {
+  const panel = document.createElement('div');
+  panel.id = APP_ID;
+  panel.className = CLASS_COLLAPSED;
+
+  const { header, stateBadge, helpBtn, toggle } = createHeader();
+  const { help, tokenInput } = createHelpSection(helpBtn);
+  const { folderSection, folderList, sortBtn, selectAllBtn, deselectAllBtn, subCb } =
+    createFolderSection();
+  const { buttons, pickBtn, testBtn, startBtn, stopBtn } = createButtonBar();
+  const status = createStatusBar();
+  const logBox = createLogBox();
+
+  const body = document.createElement('div');
+  body.className = 'oeml-body';
   body.append(help, tokenInput, folderSection, buttons, status, logBox);
   panel.append(header, body);
   document.body.appendChild(panel);

@@ -1,18 +1,21 @@
 'use strict';
 
+let onResize;
+
 const existing = document.getElementById(APP_ID);
-if (existing) existing.remove();
+if (existing) {
+  existing.remove();
+  if (onResize) window.removeEventListener('resize', onResize);
+}
 
 /** @type {import('./types').UIRefs} */
 const ui = buildUI();
 const { panel } = ui;
 
-/** @type {boolean} */
-let isCollapsed = true;
 setCollapsed(true);
 setupDrag(panel, ui.header, toggleCollapsed);
 
-window.addEventListener('resize', () => {
+onResize = () => {
   const rect = panel.getBoundingClientRect();
   const maxLeft = Math.max(0, window.innerWidth - rect.width);
   const maxTop = Math.max(0, window.innerHeight - rect.height);
@@ -24,7 +27,8 @@ window.addEventListener('resize', () => {
 
   panel.style.left = `${nx}px`;
   panel.style.top = `${ny}px`;
-});
+};
+window.addEventListener('resize', onResize);
 
 /** @type {import('./types').AppState} */
 const state = {

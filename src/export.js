@@ -19,6 +19,11 @@ async function runExport(token, backend, rootDir) {
   async function exportFolder(rawFolder, parentDir, depth = 0) {
     assertNotAborted();
 
+    if (depth >= MAX_FOLDER_DEPTH) {
+      log('Skipping deep nesting at depth ' + depth);
+      return;
+    }
+
     const folder = normalizeFolder(rawFolder, backend);
     const folderName = safePart(folder.displayName || 'folder', 'folder', MAX_DIRNAME_BYTES);
     const dir = await getOrCreateDir(parentDir, folderName);

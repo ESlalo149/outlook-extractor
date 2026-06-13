@@ -23,16 +23,11 @@ function utf8Len(s) {
  */
 function truncateUtf8(s, maxBytes) {
   s = String(s ?? '');
-  if (utf8Len(s) <= maxBytes) return s;
-  let out = '';
-  let used = 0;
-  for (const ch of s) {
-    const n = utf8Len(ch);
-    if (used + n > maxBytes) break;
-    out += ch;
-    used += n;
-  }
-  return out;
+  const encoded = utf8.encode(s);
+  if (encoded.length <= maxBytes) return s;
+  let end = maxBytes;
+  while (end > 0 && (encoded[end] & 0xc0) === 0x80) end--;
+  return new TextDecoder().decode(encoded.subarray(0, end));
 }
 
 /** @type {RegExp} */

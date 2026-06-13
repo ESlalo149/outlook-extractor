@@ -19,10 +19,20 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     if (token === cachedToken) return undefined;
 
     cachedToken = token;
-    chrome.storage.session.set({ [STORAGE_KEY]: token }).catch(() => {});
+    chrome.storage.session.set({ [STORAGE_KEY]: token }).catch((err) => {
+      console.warn('[oeml] Failed to cache token:', err);
+    });
     return undefined;
   },
-  { urls: ['<all_urls>'] },
+  {
+    urls: [
+      'https://outlook.office.com/*',
+      'https://outlook.office365.com/*',
+      'https://outlook.live.com/*',
+      'https://outlook.cloud.microsoft/*',
+      'https://graph.microsoft.com/*',
+    ],
+  },
   ['requestHeaders', 'extraHeaders']
 );
 
