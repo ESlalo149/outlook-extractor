@@ -30,7 +30,18 @@
         "https://outlook.live.com/*",
         "https://outlook.cloud.microsoft/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "src/constants.js",
+        "src/utils.js",
+        "src/jwt.js",
+        "src/token.js",
+        "src/api.js",
+        "src/filesystem.js",
+        "src/folders.js",
+        "src/export.js",
+        "src/panel.js",
+        "src/main.js"
+      ],
       "run_at": "document_idle"
     }
   ]

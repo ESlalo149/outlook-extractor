@@ -1,0 +1,446 @@
+'use strict';
+
+function log(...args) {
+    const line = args.map((x) => {
+        if (typeof x === 'string') return x;
+        try { return JSON.stringify(x); } catch { return String(x); }
+    }).join(' ');
+
+    console.log('[oeml]', ...args);
+    ui.logBox.textContent += line + '\n';
+    ui.logBox.scrollTop = ui.logBox.scrollHeight;
+}
+
+function setStatus(text) {
+    ui.status.textContent = text;
+}
+
+function setRunState(stateText) {
+    ui.stateBadge.textContent = stateText;
+    ui.stateBadge.dataset.state = stateText;
+}
+
+function setCollapsed(value) {
+    isCollapsed = value;
+    ui.panel.classList.toggle(CLASS_COLLAPSED, isCollapsed);
+    ui.toggle.textContent = isCollapsed ? '▸' : '▾';
+}
+
+function toggleCollapsed() {
+    setCollapsed(!isCollapsed);
+}
+
+function updateButtons() {
+    const hasToken = !!ui.tokenInput.value.trim();
+    const hasFolder = !!state.rootDir;
+
+    ui.pickBtn.disabled = state.exporting;
+    ui.testBtn.disabled = state.exporting || !hasToken;
+    ui.startBtn.disabled = state.exporting || !hasToken || !hasFolder;
+    ui.stopBtn.disabled = !state.exporting;
+
+    const folderInputs = ui.folderList.querySelectorAll('input, button');
+    folderInputs.forEach((el) => { el.disabled = state.exporting; });
+}
+
+function setupDrag(panel, header, onToggle) {
+    let active = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let startLeft = 0;
+    let startTop = 0;
+
+    header.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        active = true;
+        moved = false;
+
+        const rect = panel.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        startLeft = rect.left;
+        startTop = rect.top;
+
+        header.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+
+    header.addEventListener('pointermove', (e) => {
+        if (!active) return;
+
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        moved = true;
+
+        const rect = panel.getBoundingClientRect();
+        const panelW = rect.width;
+        const panelH = rect.height;
+
+        let newLeft = startLeft + dx;
+        let newTop = startTop + dy;
+
+        const maxLeft = Math.max(0, window.innerWidth - panelW);
+        const maxTop = Math.max(0, window.innerHeight - panelH);
+
+        newLeft = Math.max(0, Math.min(newLeft, maxLeft));
+        newTop = Math.max(0, Math.min(newTop, maxTop));
+
+        panel.style.left = `${newLeft}px`;
+        panel.style.top = `${newTop}px`;
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+    });
+
+    function endDrag(e) {
+        if (!active) return;
+        active = false;
+        header.releasePointerCapture(e.pointerId);
+        if (!moved) onToggle();
+    }
+
+    header.addEventListener('pointerup', endDrag);
+    header.addEventListener('pointercancel', endDrag);
+}
+
+function injectStyle() {
+    const css = `
+#${APP_ID} {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: 620px;
+  max-width: calc(100vw - 24px);
+  color: #eaeaea;
+  background: rgba(0,0,0,0.90);
+  font: 12px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.35);
+  z-index: 2147483647;
+}
+#${APP_ID}.${CLASS_COLLAPSED} {
+  width: 280px;
+}
+#${APP_ID} .oeml-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+  background: rgba(255,255,255,0.06);
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+#${APP_ID} .oeml-title {
+  font-weight: 700;
+  font-size: 13px;
+}
+#${APP_ID} .oeml-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#${APP_ID} .oeml-badge {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #333;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+#${APP_ID} .oeml-badge[data-state="running"] { background: #107c10; }
+#${APP_ID} .oeml-badge[data-state="done"] { background: #0f6cbd; }
+#${APP_ID} .oeml-badge[data-state="stopped"] { background: #a4262c; }
+#${APP_ID} .oeml-badge[data-state="error"] { background: #a4262c; }
+#${APP_ID} .oeml-toggle { font-size: 14px; }
+#${APP_ID} .oeml-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+#${APP_ID}.${CLASS_COLLAPSED} .oeml-body {
+  display: none;
+}
+#${APP_ID} .oeml-help {
+  font-size: 11px;
+  color: #c9c9c9;
+}
+#${APP_ID} .oeml-help ol {
+  margin: 6px 0 8px 18px;
+  padding: 0;
+}
+#${APP_ID} .oeml-help li {
+  margin: 2px 0;
+}
+#${APP_ID} .oeml-help code {
+  background: rgba(255,255,255,.08);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+#${APP_ID} .oeml-note {
+  color: #a7c7ff;
+}
+#${APP_ID} .oeml-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #111;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 6px;
+  padding: 6px;
+  font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: text;
+}
+#${APP_ID} .oeml-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#${APP_ID} .oeml-btn {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+#${APP_ID} .oeml-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+#${APP_ID} .oeml-status {
+  color: #d0d0ff;
+}
+#${APP_ID} .oeml-folder-section {
+  margin: 4px 0;
+}
+#${APP_ID} .oeml-folder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+#${APP_ID} .oeml-folder-reload {
+  background: none;
+  border: 1px solid #555;
+  color: #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 6px;
+  line-height: 1.6;
+}
+#${APP_ID} .oeml-folder-reload:hover {
+  background: rgba(255,255,255,0.08);
+}
+#${APP_ID} .oeml-folder-list {
+  max-height: 200px;
+  overflow-y: auto;
+  background: rgba(0,0,0,0.35);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+#${APP_ID} .oeml-folder-btns {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+#${APP_ID} .oeml-folder-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid #444;
+  color: #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 10px;
+  padding: 2px 8px;
+}
+#${APP_ID} .oeml-folder-btn:hover {
+  background: rgba(255,255,255,0.14);
+}
+#${APP_ID} .oeml-folder-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 2px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+#${APP_ID} .oeml-folder-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: #888;
+  padding-left: 8px;
+}
+#${APP_ID} .oeml-folder-item input[type="checkbox"] {
+  accent-color: #0f6cbd;
+  flex-shrink: 0;
+}
+#${APP_ID} .oeml-folder-sub {
+  margin-top: 4px;
+  border-top: 1px solid #333;
+  padding-top: 6px;
+  font-style: italic;
+}
+#${APP_ID} .oeml-folder-loading,
+#${APP_ID} .oeml-folder-error,
+#${APP_ID} .oeml-folder-muted {
+  padding: 6px 2px;
+  font-size: 11px;
+  color: #aaa;
+}
+#${APP_ID} .oeml-folder-error {
+  color: #f88;
+}
+#${APP_ID} .oeml-log {
+  padding: 8px;
+  max-height: 45vh;
+  overflow: auto;
+  background: rgba(0,0,0,0.55);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: text;
+  cursor: text;
+}
+`;
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.appendChild(style);
+}
+
+function buildUI() {
+    const panel = document.createElement('div');
+    panel.id = APP_ID;
+    panel.className = CLASS_COLLAPSED;
+
+    const header = document.createElement('div');
+    header.className = 'oeml-header';
+
+    const title = document.createElement('div');
+    title.className = 'oeml-title';
+    title.textContent = 'Outlook → EML Export';
+
+    const headerRight = document.createElement('div');
+    headerRight.className = 'oeml-header-right';
+
+    const stateBadge = document.createElement('span');
+    stateBadge.className = 'oeml-badge';
+    stateBadge.textContent = 'idle';
+    stateBadge.dataset.state = 'idle';
+
+    const toggle = document.createElement('span');
+    toggle.className = 'oeml-toggle';
+    toggle.textContent = '▸';
+
+    headerRight.append(stateBadge, toggle);
+    header.append(title, headerRight);
+
+    const body = document.createElement('div');
+    body.className = 'oeml-body';
+
+    const help = document.createElement('div');
+    help.className = 'oeml-help';
+    help.innerHTML = `
+      <div><strong>Usage</strong></div>
+      <ol>
+        <li>Click <b>Pick export folder</b> (Chromium required).</li>
+        <li>Token is auto-detected from Outlook network requests. If missing, paste a token manually below.</li>
+        <li>Click <b>Test token</b> to verify the token works.</li>
+        <li>Click <b>Start export</b> and keep this tab open. Re-runs skip existing files.</li>
+      </ol>
+      <div class="oeml-note">Exports .eml with attachments embedded. Drag the header to move; click it to collapse/expand. Tokens are sensitive—don't share them.</div>
+    `;
+
+    const tokenInput = document.createElement('textarea');
+    tokenInput.className = 'oeml-input';
+    tokenInput.rows = 5;
+    tokenInput.placeholder = 'Auto-detected from Outlook. Paste manually if needed.';
+    tokenInput.spellcheck = false;
+
+    const folderSection = document.createElement('div');
+    folderSection.className = 'oeml-folder-section';
+
+    const folderHeader = document.createElement('div');
+    folderHeader.className = 'oeml-folder-header';
+    folderHeader.textContent = 'Folders';
+
+    const folderReload = document.createElement('button');
+    folderReload.className = 'oeml-folder-reload';
+    folderReload.textContent = '↻';
+    folderReload.title = 'Reload folders from server';
+    folderReload.addEventListener('click', async () => {
+        const token = extractBearerToken(ui.tokenInput.value);
+        ui.tokenInput.value = token;
+        updateButtons();
+        if (!token) { log('Paste a token first.'); return; }
+        try {
+            const backend = await resolveBackend(token);
+            await fetchAndShowFolders(token, backend);
+        } catch (err) {
+            log('ERROR:', err?.message || String(err));
+        }
+    });
+
+    folderHeader.append(folderReload);
+
+    const folderList = document.createElement('div');
+    folderList.className = 'oeml-folder-list';
+    folderList.innerHTML = '<div class="oeml-folder-muted">Test your token to load folders.</div>';
+
+    folderSection.append(folderHeader, folderList);
+
+    const buttons = document.createElement('div');
+    buttons.className = 'oeml-buttons';
+
+    const pickBtn = makeButton('Pick export folder', '#0f6cbd');
+    const testBtn = makeButton('Test token', '#5c2d91');
+    const startBtn = makeButton('Start export', '#107c10');
+    const stopBtn = makeButton('Stop', '#a4262c');
+
+    buttons.append(pickBtn, testBtn, startBtn, stopBtn);
+
+    const status = document.createElement('div');
+    status.className = 'oeml-status';
+    status.textContent = 'No folder selected.';
+
+    const logBox = document.createElement('pre');
+    logBox.className = 'oeml-log';
+    logBox.tabIndex = 0;
+
+    body.append(help, tokenInput, folderSection, buttons, status, logBox);
+    panel.append(header, body);
+    document.body.appendChild(panel);
+
+    return {
+        panel,
+        header,
+        toggle,
+        stateBadge,
+        tokenInput,
+        folderSection,
+        folderList,
+        pickBtn,
+        testBtn,
+        startBtn,
+        stopBtn,
+        status,
+        logBox
+    };
+}
+
+function makeButton(label, bg) {
+    const btn = document.createElement('button');
+    btn.className = 'oeml-btn';
+    btn.textContent = label;
+    btn.style.background = bg;
+    return btn;
+}
