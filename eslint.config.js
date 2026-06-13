@@ -23,7 +23,7 @@ module.exports = [
     rules: {
       'no-undef': 'off',
       'no-unused-vars': 'off',
-      'no-empty': 'off',
+      'no-empty': 'error',
       'no-control-regex': 'off',
     },
   },

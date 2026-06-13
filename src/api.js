@@ -39,7 +39,9 @@ function buildApiError(res, bodyText, token, backend, url) {
     if (j?.error?.message) {
       detail = `${j.error.code || 'Error'}: ${j.error.message}`;
     }
-  } catch {}
+  } catch {
+    // ignore parse errors and keep the original bodyText as detail
+  }
 
   const jwt = /** @type {import('./types').JwtResult|null} */ (inspectJwt(token));
   const aud = String(jwt?.payload?.aud || '');

@@ -5,7 +5,7 @@
  */
 async function requestCachedToken() {
   try {
-    return /** @type {Promise<{token: string}>} */ (
+    return await /** @type {Promise<{token: string}>} */ (
       chrome.runtime.sendMessage({ type: 'GET_TOKEN' })
     );
   } catch {

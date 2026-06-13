@@ -92,8 +92,7 @@ async function writeBytesSafe(dir, preferredName, bytes, stableKey, date) {
       return name;
     } catch (e) {
       lastErr = e;
-      const msg = String(/** @type {Error} */ (e).message || e);
-      if (!/Name is not allowed/i.test(msg)) throw e;
+      if (!(e instanceof TypeError)) throw e;
     }
   }
 

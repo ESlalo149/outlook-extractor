@@ -1,47 +1,26 @@
-const API_PATTERNS = [
-  'outlook.office.com',
-  'outlook.office365.com',
-  'outlook.live.com',
-  'outlook.cloud.microsoft',
-  'graph.microsoft.com',
-];
-const STORAGE_KEY = 'cached_token';
+'use strict';
 
-/**
- * @param {string} url
- * @returns {boolean}
- */
-function isApiRequest(url) {
-  try {
-    const { hostname } = new URL(url);
-    return API_PATTERNS.some(pattern => hostname === pattern || hostname.endsWith('.' + pattern));
-  } catch {
-    return false;
-  }
-}
+const STORAGE_KEY = 'cached_token';
 
 /** @type {string} */
 let cachedToken = '';
 
 chrome.webRequest.onBeforeSendHeaders.addListener(
-  /**
-   * @param {any} details
-   */
   (details) => {
     const authHeader = details.requestHeaders?.find(
-      /** @param {{name: string, value: string}} h */
-      /** @param {{name: string}} h */ (h) => h.name.toLowerCase() === 'authorization'
+      (h) => h.name.toLowerCase() === 'authorization'
     );
-    if (!authHeader?.value) return;
+    if (!authHeader?.value) return undefined;
 
     const match = authHeader.value.match(/^Bearer\s+(.+)$/i);
-    if (!match) return;
+    if (!match) return undefined;
 
     const token = match[1];
-    if (token === cachedToken) return;
+    if (token === cachedToken) return undefined;
 
     cachedToken = token;
     chrome.storage.session.set({ [STORAGE_KEY]: token }).catch(() => {});
+    return undefined;
   },
   { urls: ['<all_urls>'] },
   ['requestHeaders', 'extraHeaders']

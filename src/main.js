@@ -3,8 +3,6 @@
 const existing = document.getElementById(APP_ID);
 if (existing) existing.remove();
 
-injectStyle();
-
 /** @type {import('./types').UIRefs} */
 const ui = buildUI();
 const { panel } = ui;
@@ -63,24 +61,28 @@ ui.sortBtn.addEventListener('click', () => {
   renderFolderCheckboxes();
 });
 
-requestCachedToken().then(async (response) => {
-  if (response?.token) {
-    ui.tokenInput.value = response.token;
-    log('Token auto-detected from Outlook network requests.');
-    updateButtons();
-    try {
-      const bk = await resolveBackend(response.token);
-      await fetchAndShowFolders(response.token, bk);
-    } catch (e) {
-      log(
-        'Auto-load folders failed (try Test token):',
-        /** @type {Error} */ (e).message || String(e),
-      );
+requestCachedToken()
+  .then(async (response) => {
+    if (response?.token) {
+      ui.tokenInput.value = response.token;
+      log('Token auto-detected from Outlook network requests.');
+      updateButtons();
+      try {
+        const backend = await resolveBackend(response.token);
+        await fetchAndShowFolders(response.token, backend);
+      } catch (e) {
+        log(
+          'Auto-load folders failed (try Test token):',
+          /** @type {Error} */ (e).message || String(e),
+        );
+      }
+    } else {
+      log('Open Outlook mail to auto-detect token, or paste one manually below.');
     }
-  } else {
-    log('Open Outlook mail to auto-detect token, or paste one manually below.');
-  }
-});
+  })
+  .catch((err) => {
+    log('Token initialization failed:', err?.message || String(err));
+  });
 
 updateButtons();
 
