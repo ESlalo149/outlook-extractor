@@ -7,6 +7,10 @@ const API_PATTERNS = [
 ];
 const STORAGE_KEY = 'cached_token';
 
+/**
+ * @param {string} url
+ * @returns {boolean}
+ */
 function isApiRequest(url) {
   try {
     const { hostname } = new URL(url);
@@ -16,14 +20,19 @@ function isApiRequest(url) {
   }
 }
 
+/** @type {string} */
 let cachedToken = '';
 
 chrome.webRequest.onBeforeSendHeaders.addListener(
+  /**
+   * @param {any} details
+   */
   (details) => {
-    const authHeader = details.requestHeaders.find(
-      h => h.name.toLowerCase() === 'authorization'
+    const authHeader = details.requestHeaders?.find(
+      /** @param {{name: string, value: string}} h */
+      /** @param {{name: string}} h */ (h) => h.name.toLowerCase() === 'authorization'
     );
-    if (!authHeader) return;
+    if (!authHeader?.value) return;
 
     const match = authHeader.value.match(/^Bearer\s+(.+)$/i);
     if (!match) return;
@@ -32,17 +41,28 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     if (token === cachedToken) return;
 
     cachedToken = token;
-    chrome.storage.session.set({ [STORAGE_KEY]: token });
+    chrome.storage.session.set({ [STORAGE_KEY]: token }).catch(() => {});
   },
   { urls: ['<all_urls>'] },
   ['requestHeaders', 'extraHeaders']
 );
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === 'GET_TOKEN') {
-    chrome.storage.session.get(STORAGE_KEY).then((result) => {
-      sendResponse({ token: result[STORAGE_KEY] || '' });
-    });
-    return true;
+chrome.runtime.onMessage.addListener(
+  /**
+   * @param {{ type: string }} message
+   * @param {chrome.runtime.MessageSender} sender
+   * @param {(response: {token: string}) => void} sendResponse
+   * @returns {boolean}
+   */
+  (message, sender, sendResponse) => {
+    if (message.type === 'GET_TOKEN') {
+      chrome.storage.session.get(STORAGE_KEY).then((result) => {
+        sendResponse({ token: /** @type {string} */ (result[STORAGE_KEY]) || '' });
+      }).catch(() => {
+        sendResponse({ token: '' });
+      });
+      return true;
+    }
+    return false;
   }
-});
+);

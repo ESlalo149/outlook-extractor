@@ -1,25 +1,43 @@
 'use strict';
 
+/**
+ * @param {...any} args
+ */
 function log(...args) {
-  const line = args.map((x) => {
-    if (typeof x === 'string') return x;
-    try { return JSON.stringify(x); } catch { return String(x); }
-  }).join(' ');
+  const line = args
+    .map((x) => {
+      if (typeof x === 'string') return x;
+      try {
+        return JSON.stringify(x);
+      } catch {
+        return String(x);
+      }
+    })
+    .join(' ');
 
   console.log('[oeml]', ...args);
   ui.logBox.textContent += line + '\n';
   ui.logBox.scrollTop = ui.logBox.scrollHeight;
 }
 
+/**
+ * @param {string} text
+ */
 function setStatus(text) {
   ui.status.textContent = text;
 }
 
+/**
+ * @param {string} stateText
+ */
 function setRunState(stateText) {
   ui.stateBadge.textContent = stateText;
   ui.stateBadge.dataset.state = stateText;
 }
 
+/**
+ * @param {boolean} value
+ */
 function setCollapsed(value) {
   isCollapsed = value;
   ui.panel.classList.toggle(CLASS_COLLAPSED, isCollapsed);
@@ -39,10 +57,19 @@ function updateButtons() {
   ui.startBtn.disabled = state.exporting || !hasToken || !hasFolder;
   ui.stopBtn.disabled = !state.exporting;
 
-  const folderInputs = ui.folderList.querySelectorAll('input, button');
-  folderInputs.forEach((el) => { el.disabled = state.exporting; });
+  const folderInputs = /** @type {NodeListOf<HTMLInputElement|HTMLButtonElement>} */ (
+    ui.folderList.querySelectorAll('input, button')
+  );
+  folderInputs.forEach((el) => {
+    el.disabled = state.exporting;
+  });
 }
 
+/**
+ * @param {HTMLDivElement} panel
+ * @param {HTMLDivElement} header
+ * @param {() => void} onToggle
+ */
 function setupDrag(panel, header, onToggle) {
   let active = false;
   let moved = false;
@@ -94,6 +121,9 @@ function setupDrag(panel, header, onToggle) {
     panel.style.bottom = 'auto';
   });
 
+  /**
+   * @param {PointerEvent} e
+   */
   function endDrag(e) {
     if (!active) return;
     active = false;
@@ -399,6 +429,9 @@ function injectStyle() {
   document.head.appendChild(style);
 }
 
+/**
+ * @returns {import('./types').UIRefs}
+ */
 function buildUI() {
   const panel = document.createElement('div');
   panel.id = APP_ID;
@@ -481,12 +514,15 @@ function buildUI() {
     const token = extractBearerToken(ui.tokenInput.value);
     ui.tokenInput.value = token;
     updateButtons();
-    if (!token) { log('Paste a token first.'); return; }
+    if (!token) {
+      log('Paste a token first.');
+      return;
+    }
     try {
       const backend = await resolveBackend(token);
       await fetchAndShowFolders(token, backend);
     } catch (err) {
-      log('ERROR:', err?.message || String(err));
+      log('ERROR:', /** @type {Error} */ (err).message || String(err));
     }
   });
 
@@ -565,10 +601,15 @@ function buildUI() {
     selectAllBtn,
     deselectAllBtn,
     subCb,
-    sortBtn
+    sortBtn,
   };
 }
 
+/**
+ * @param {string} label
+ * @param {string} bg
+ * @returns {HTMLButtonElement}
+ */
 function makeButton(label, bg) {
   const btn = document.createElement('button');
   btn.className = 'oeml-btn';

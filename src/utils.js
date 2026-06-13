@@ -2,101 +2,152 @@
 
 const utf8 = new TextEncoder();
 
+/**
+ * @param {number} ms
+ * @returns {Promise<void>}
+ */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * @param {string|null|undefined} s
+ * @returns {number}
+ */
 function utf8Len(s) {
-    return utf8.encode(String(s ?? '')).length;
+  return utf8.encode(String(s ?? '')).length;
 }
 
+/**
+ * @param {string|null|undefined} s
+ * @param {number} maxBytes
+ * @returns {string}
+ */
 function truncateUtf8(s, maxBytes) {
-    s = String(s ?? '');
-    if (utf8Len(s) <= maxBytes) return s;
-    let out = '';
-    let used = 0;
-    for (const ch of s) {
-        const n = utf8Len(ch);
-        if (used + n > maxBytes) break;
-        out += ch;
-        used += n;
-    }
-    return out;
+  s = String(s ?? '');
+  if (utf8Len(s) <= maxBytes) return s;
+  let out = '';
+  let used = 0;
+  for (const ch of s) {
+    const n = utf8Len(ch);
+    if (used + n > maxBytes) break;
+    out += ch;
+    used += n;
+  }
+  return out;
 }
 
+/** @type {RegExp} */
 const reservedWin = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 
+/**
+ * @param {string|null|undefined} s
+ * @returns {string}
+ */
 function sanitizePartRaw(s) {
-    return String(s ?? '')
-        .normalize('NFKD')
-        .replace(/\p{M}+/gu, '')
-        .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .replace(/[. ]+$/g, '');
+  return String(s ?? '')
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[. ]+$/g, '');
 }
 
+/**
+ * @param {string|null|undefined} s
+ * @param {string} [fallback]
+ * @param {number} [maxBytes]
+ * @returns {string}
+ */
 function safePart(s, fallback = 'untitled', maxBytes = 100) {
-    s = sanitizePartRaw(s);
-    if (!s) s = fallback;
-    s = truncateUtf8(s, maxBytes);
-    s = s.replace(/[. ]+$/g, '');
-    if (!s) s = fallback;
-    if (reservedWin.test(s)) s = '_' + s;
-    return s;
+  s = sanitizePartRaw(s);
+  if (!s) s = fallback;
+  s = truncateUtf8(s, maxBytes);
+  s = s.replace(/[. ]+$/g, '');
+  if (!s) s = fallback;
+  if (reservedWin.test(s)) s = '_' + s;
+  return s;
 }
 
+/**
+ * @param {string|null|undefined} name
+ * @returns {string}
+ */
 function sanitizeWholeFilename(name) {
-    let s = String(name ?? '')
-        .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
-        .replace(/[ ]+$/g, '');
+  let s = String(name ?? '')
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+    .replace(/[ ]+$/g, '');
 
-    if (s.toLowerCase().endsWith('.eml')) {
-        const base = s.slice(0, -4).replace(/[. ]+$/g, '');
-        s = (base || 'message') + '.eml';
-    } else {
-        s = s.replace(/[. ]+$/g, '');
-    }
+  if (s.toLowerCase().endsWith('.eml')) {
+    const base = s.slice(0, -4).replace(/[. ]+$/g, '');
+    s = (base || 'message') + '.eml';
+  } else {
+    s = s.replace(/[. ]+$/g, '');
+  }
 
-    if (!s) s = 'message.eml';
-    if (reservedWin.test(s)) s = '_' + s;
-    return s;
+  if (!s) s = 'message.eml';
+  if (reservedWin.test(s)) s = '_' + s;
+  return s;
 }
 
-function truncateFilenamePreserveExt(name, maxBytes = MAX_FILENAME_BYTES) {
-    name = sanitizeWholeFilename(name);
-    const ext = name.toLowerCase().endsWith('.eml') ? '.eml' : '';
-    let base = ext ? name.slice(0, -4) : name;
+/**
+ * @param {string|null|undefined} name
+ * @param {number} [maxBytes]
+ * @returns {string}
+ */
+function truncateFilenamePreserveExt(name, maxBytes = 180) {
+  name = sanitizeWholeFilename(name);
+  const ext = name.toLowerCase().endsWith('.eml') ? '.eml' : '';
+  let base = ext ? name.slice(0, -4) : name;
 
-    if (utf8Len(name) <= maxBytes) return name;
+  if (utf8Len(name) <= maxBytes) return name;
 
-    const budget = Math.max(1, maxBytes - utf8Len(ext));
-    base = truncateUtf8(base, budget).replace(/[. ]+$/g, '');
-    if (!base) base = 'message';
-    return base + ext;
+  const budget = Math.max(1, maxBytes - utf8Len(ext));
+  base = truncateUtf8(base, budget).replace(/[. ]+$/g, '');
+  if (!base) base = 'message';
+  return base + ext;
 }
 
+/**
+ * @param {string|null|undefined} id
+ * @returns {string}
+ */
 function shortId(id) {
-    return String(id ?? '')
-        .replace(/[^A-Za-z0-9_-]/g, '_')
-        .slice(-24) || 'id';
+  return (
+    String(id ?? '')
+      .replace(/[^A-Za-z0-9_-]/g, '_')
+      .slice(-24) || 'id'
+  );
 }
 
+/**
+ * @param {string|null|undefined} str
+ * @returns {string}
+ */
 function fnv1a64(str) {
-    let h = 0xcbf29ce484222325n;
-    for (const b of utf8.encode(String(str ?? ''))) {
-        h ^= BigInt(b);
-        h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
-    }
-    return h.toString(16).padStart(16, '0');
+  let h = 0xcbf29ce484222325n;
+  for (const b of utf8.encode(String(str ?? ''))) {
+    h ^= BigInt(b);
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return h.toString(16).padStart(16, '0');
 }
 
+/**
+ * @param {string|null|undefined} id
+ * @returns {string}
+ */
 function messageKey(id) {
-    return `m-${fnv1a64(id)}`;
+  return `m-${fnv1a64(id)}`;
 }
 
+/**
+ * @param {string|null|undefined} dt
+ * @returns {string}
+ */
 function stamp(dt) {
-    if (!dt) return 'unknown-date';
-    return String(dt)
-        .replace(/:/g, '-')
-        .replace(/\.\d+Z$/, 'Z')
-        .replace('T', '_');
+  if (!dt) return 'unknown-date';
+  return String(dt)
+    .replace(/:/g, '-')
+    .replace(/\.\d+Z$/, 'Z')
+    .replace('T', '_');
 }

@@ -4,35 +4,39 @@ const existing = document.getElementById(APP_ID);
 if (existing) existing.remove();
 
 injectStyle();
+
+/** @type {import('./types').UIRefs} */
 const ui = buildUI();
 const { panel } = ui;
 
+/** @type {boolean} */
 let isCollapsed = true;
 setCollapsed(true);
 setupDrag(panel, ui.header, toggleCollapsed);
 
 window.addEventListener('resize', () => {
-    const rect = panel.getBoundingClientRect();
-    const maxLeft = Math.max(0, window.innerWidth - rect.width);
-    const maxTop = Math.max(0, window.innerHeight - rect.height);
-    let nx = rect.left;
-    let ny = rect.top;
+  const rect = panel.getBoundingClientRect();
+  const maxLeft = Math.max(0, window.innerWidth - rect.width);
+  const maxTop = Math.max(0, window.innerHeight - rect.height);
+  let nx = rect.left;
+  let ny = rect.top;
 
-    if (nx > maxLeft) nx = maxLeft;
-    if (ny > maxTop) ny = maxTop;
+  if (nx > maxLeft) nx = maxLeft;
+  if (ny > maxTop) ny = maxTop;
 
-    panel.style.left = `${nx}px`;
-    panel.style.top = `${ny}px`;
+  panel.style.left = `${nx}px`;
+  panel.style.top = `${ny}px`;
 });
 
+/** @type {import('./types').AppState} */
 const state = {
-    rootDir: null,
-    exporting: false,
-    abort: false,
-    folders: [],
-    selectedFolders: new Set(),
-    includeSubfolders: true,
-    sortByCount: true
+  rootDir: null,
+  exporting: false,
+  abort: false,
+  folders: [],
+  selectedFolders: new Set(),
+  includeSubfolders: true,
+  sortByCount: true,
 };
 
 ui.tokenInput.addEventListener('input', updateButtons);
@@ -42,100 +46,112 @@ ui.startBtn.addEventListener('click', startExport);
 ui.stopBtn.addEventListener('click', stopExport);
 
 ui.selectAllBtn.addEventListener('click', () => {
-    state.folders.forEach((f) => state.selectedFolders.add(f.id));
-    refreshFolderChecks();
+  state.folders.forEach((f) => state.selectedFolders.add(f.id));
+  refreshFolderChecks();
 });
 ui.deselectAllBtn.addEventListener('click', () => {
-    state.selectedFolders.clear();
-    refreshFolderChecks();
+  state.selectedFolders.clear();
+  refreshFolderChecks();
 });
 ui.subCb.addEventListener('change', () => {
-    state.includeSubfolders = ui.subCb.checked;
+  state.includeSubfolders = ui.subCb.checked;
 });
 ui.sortBtn.addEventListener('click', () => {
-    state.sortByCount = !state.sortByCount;
-    ui.sortBtn.textContent = state.sortByCount ? '↓' : '×';
-    ui.sortBtn.title = state.sortByCount ? 'Sort by count (highest first)' : 'Default order';
-    renderFolderCheckboxes();
+  state.sortByCount = !state.sortByCount;
+  ui.sortBtn.textContent = state.sortByCount ? '↓' : '×';
+  ui.sortBtn.title = state.sortByCount ? 'Sort by count (highest first)' : 'Default order';
+  renderFolderCheckboxes();
 });
 
 requestCachedToken().then(async (response) => {
-    if (response?.token) {
-        ui.tokenInput.value = response.token;
-        log('Token auto-detected from Outlook network requests.');
-        updateButtons();
-        try {
-            const bk = await resolveBackend(response.token);
-            await fetchAndShowFolders(response.token, bk);
-        } catch (e) {
-            log('Auto-load folders failed (try Test token):', e?.message || String(e));
-        }
-    } else {
-        log('Open Outlook mail to auto-detect token, or paste one manually below.');
+  if (response?.token) {
+    ui.tokenInput.value = response.token;
+    log('Token auto-detected from Outlook network requests.');
+    updateButtons();
+    try {
+      const bk = await resolveBackend(response.token);
+      await fetchAndShowFolders(response.token, bk);
+    } catch (e) {
+      log(
+        'Auto-load folders failed (try Test token):',
+        /** @type {Error} */ (e).message || String(e),
+      );
     }
+  } else {
+    log('Open Outlook mail to auto-detect token, or paste one manually below.');
+  }
 });
 
 updateButtons();
 
+/**
+ * @returns {Promise<void>}
+ */
 async function pickFolder() {
-    if (!window.showDirectoryPicker) {
-        log('ERROR: showDirectoryPicker not available. Use a Chromium-based browser.');
-        return;
-    }
+  if (!(/** @type {any} */ (window).showDirectoryPicker)) {
+    log('ERROR: showDirectoryPicker not available. Use a Chromium-based browser.');
+    return;
+  }
 
-    try {
-        state.rootDir = await window.showDirectoryPicker({ mode: 'readwrite' });
-        setStatus(`Folder selected: ${state.rootDir.name || '(unnamed)'}`);
-    } catch (e) {
-        if (e?.name !== 'AbortError') log('ERROR:', e?.message || String(e));
-    }
+  try {
+    state.rootDir = await /** @type {any} */ (window).showDirectoryPicker({ mode: 'readwrite' });
+    setStatus(
+      `Folder selected: ${/** @type {FileSystemDirectoryHandle} */ (state.rootDir).name || '(unnamed)'}`,
+    );
+  } catch (e) {
+    if (/** @type {DOMException} */ (e).name !== 'AbortError')
+      log('ERROR:', /** @type {Error} */ (e).message || String(e));
+  }
 
-    updateButtons();
+  updateButtons();
 }
 
+/**
+ * @returns {Promise<void>}
+ */
 async function testToken() {
-    ui.logBox.textContent = '';
+  ui.logBox.textContent = '';
 
-    try {
-        const token = extractBearerToken(ui.tokenInput.value);
-        ui.tokenInput.value = token;
-        updateButtons();
+  try {
+    const token = extractBearerToken(ui.tokenInput.value);
+    ui.tokenInput.value = token;
+    updateButtons();
 
-        const jwt = inspectJwt(token);
-        if (jwt) {
-            const exp = jwt.payload.exp ? new Date(jwt.payload.exp * 1000).toISOString() : '(none)';
-            log(`JWT exp: ${exp}`);
-            if (jwt.payload.preferred_username || jwt.payload.upn) {
-                log(`JWT user: ${jwt.payload.preferred_username || jwt.payload.upn}`);
-            }
-        }
-
-        const backend = await resolveBackend(token);
-        log(`Backend: ${backend.kind} @ ${backend.base}`);
-
-        const me = await apiRequest(
-            token,
-            backend,
-            backend.kind === 'graph'
-                ? `${backend.base}/me?$select=id,displayName,userPrincipalName,mail`
-                : `${backend.base}/me`,
-            'json'
-        );
-        log(`Identity probe OK: ${summarizeMe(me, backend)}`);
-
-        const folderProbe = await apiRequest(
-            token,
-            backend,
-            backend.kind === 'graph'
-                ? `${backend.base}/me/mailFolders?$top=1&$select=id,displayName`
-                : `${backend.base}/me/mailfolders?$top=1&$select=Id,DisplayName`,
-            'json'
-        );
-        log(`Mail probe OK: ${folderProbe.value?.length ?? 0} item(s) returned in probe`);
-        log('Token test PASSED.');
-
-        await fetchAndShowFolders(token, backend);
-    } catch (err) {
-        log('ERROR:', err?.message || String(err));
+    const jwt = inspectJwt(token);
+    if (jwt) {
+      const exp = jwt.payload.exp ? new Date(jwt.payload.exp * 1000).toISOString() : '(none)';
+      log(`JWT exp: ${exp}`);
+      if (jwt.payload.preferred_username || jwt.payload.upn) {
+        log(`JWT user: ${jwt.payload.preferred_username || jwt.payload.upn}`);
+      }
     }
+
+    const backend = await resolveBackend(token);
+    log(`Backend: ${backend.kind} @ ${backend.base}`);
+
+    const me = await apiRequest(
+      token,
+      backend,
+      backend.kind === 'graph'
+        ? `${backend.base}/me?$select=id,displayName,userPrincipalName,mail`
+        : `${backend.base}/me`,
+      'json',
+    );
+    log(`Identity probe OK: ${summarizeMe(me, backend)}`);
+
+    const folderProbe = await apiRequest(
+      token,
+      backend,
+      backend.kind === 'graph'
+        ? `${backend.base}/me/mailFolders?$top=1&$select=id,displayName`
+        : `${backend.base}/me/mailfolders?$top=1&$select=Id,DisplayName`,
+      'json',
+    );
+    log(`Mail probe OK: ${folderProbe.value?.length ?? 0} item(s) returned in probe`);
+    log('Token test PASSED.');
+
+    await fetchAndShowFolders(token, backend);
+  } catch (err) {
+    log('ERROR:', /** @type {Error} */ (err).message || String(err));
+  }
 }
