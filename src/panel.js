@@ -148,7 +148,8 @@ function setupDrag(panel, header, onToggle) {
 }
 
 /**
- * @returns {{ header: HTMLDivElement, stateBadge: HTMLSpanElement, helpBtn: HTMLButtonElement, toggle: HTMLSpanElement }}
+ * @returns {{ header: HTMLDivElement, stateBadge: HTMLSpanElement, helpBtn: HTMLButtonElement,
+ *   themeBtn: HTMLButtonElement, toggle: HTMLSpanElement }}
  */
 function createHeader() {
   const header = document.createElement('div');
@@ -166,6 +167,11 @@ function createHeader() {
   stateBadge.textContent = 'idle';
   stateBadge.dataset.state = 'idle';
 
+  const themeBtn = document.createElement('button');
+  themeBtn.className = 'oeml-theme-btn';
+  themeBtn.title = 'Toggle dark/light mode';
+  themeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
   const helpBtn = document.createElement('button');
   helpBtn.className = 'oeml-help-btn';
   helpBtn.textContent = '?';
@@ -175,10 +181,10 @@ function createHeader() {
   toggle.className = 'oeml-toggle';
   toggle.textContent = '▸';
 
-  headerRight.append(helpBtn, stateBadge, toggle);
+  headerRight.append(themeBtn, helpBtn, stateBadge, toggle);
   header.append(title, headerRight);
 
-  return { header, stateBadge, helpBtn, toggle };
+  return { header, stateBadge, helpBtn, themeBtn, toggle };
 }
 
 /**
@@ -336,7 +342,7 @@ function buildUI() {
   panel.id = APP_ID;
   panel.className = CLASS_COLLAPSED;
 
-  const { header, stateBadge, helpBtn, toggle } = createHeader();
+  const { header, stateBadge, helpBtn, themeBtn, toggle } = createHeader();
   const { help, tokenInput } = createHelpSection(helpBtn);
   const { folderSection, folderList, sortBtn, selectAllBtn, deselectAllBtn, subCb } =
     createFolderSection();
@@ -355,6 +361,7 @@ function buildUI() {
     header,
     toggle,
     stateBadge,
+    themeBtn,
     tokenInput,
     folderSection,
     folderList,

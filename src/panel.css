@@ -1,11 +1,67 @@
 #oeml-exporter-panel {
+  --bg: rgba(0,0,0,0.90);
+  --text: #eaeaea;
+  --text-secondary: #aaa;
+  --text-muted: #888;
+  --text-error: #f88;
+  --bg-header: rgba(255,255,255,0.06);
+  --bg-badge: #333;
+  --bg-input: #111;
+  --border-input: #444;
+  --border-btn: #555;
+  --btn-hover: rgba(255,255,255,0.08);
+  --bg-folder-list: rgba(0,0,0,0.35);
+  --bg-folder-item: rgba(255,255,255,0.06);
+  --border-folder: #444;
+  --folder-hover-bg: rgba(255,255,255,0.14);
+  --folder-hover-border: #666;
+  --bg-log: rgba(0,0,0,0.55);
+  --bg-checkbox: #222;
+  --border-checkbox: #555;
+  --checkbox-checked-bg: #0f6cbd;
+  --checkbox-checked-border: #0f6cbd;
+  --folder-sub-border: #333;
+  --btn-text: #fff;
+  --help-code-bg: rgba(255,255,255,0.08);
+  --scrollbar-thumb: rgba(255,255,255,0.25);
+  --scrollbar-thumb-hover: rgba(255,255,255,0.4);
+}
+#oeml-exporter-panel[data-theme="light"] {
+  --bg: rgba(255,255,255,0.95);
+  --text: #1a1a1a;
+  --text-secondary: #777;
+  --text-muted: #999;
+  --text-error: #c00;
+  --bg-header: rgba(0,0,0,0.04);
+  --bg-badge: #ddd;
+  --bg-input: #fff;
+  --border-input: #bbb;
+  --border-btn: #ccc;
+  --btn-hover: rgba(0,0,0,0.04);
+  --bg-folder-list: rgba(0,0,0,0.04);
+  --bg-folder-item: rgba(0,0,0,0.03);
+  --border-folder: #ccc;
+  --folder-hover-bg: rgba(0,0,0,0.08);
+  --folder-hover-border: #999;
+  --bg-log: rgba(0,0,0,0.04);
+  --bg-checkbox: #fff;
+  --border-checkbox: #999;
+  --checkbox-checked-bg: #0f6cbd;
+  --checkbox-checked-border: #0f6cbd;
+  --folder-sub-border: #ddd;
+  --btn-text: #fff;
+  --help-code-bg: rgba(0,0,0,0.06);
+  --scrollbar-thumb: rgba(0,0,0,0.2);
+  --scrollbar-thumb-hover: rgba(0,0,0,0.35);
+}
+#oeml-exporter-panel {
   position: fixed;
   top: 12px;
   right: 12px;
   width: 620px;
   max-width: calc(100vw - 24px);
-  color: #eaeaea;
-  background: rgba(0,0,0,0.90);
+  color: var(--text);
+  background: var(--bg);
   font: 12px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   border-radius: 10px;
   box-shadow: 0 6px 24px rgba(0,0,0,.35);
@@ -23,7 +79,7 @@
   cursor: move;
   user-select: none;
   touch-action: none;
-  background: rgba(255,255,255,0.06);
+  background: var(--bg-header);
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
 }
@@ -39,7 +95,7 @@
 #oeml-exporter-panel .oeml-badge {
   padding: 2px 6px;
   border-radius: 6px;
-  background: #333;
+  background: var(--bg-badge);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: .06em;
@@ -49,6 +105,19 @@
 #oeml-exporter-panel .oeml-badge[data-state="stopped"] { background: #a4262c; }
 #oeml-exporter-panel .oeml-badge[data-state="error"] { background: #a4262c; }
 #oeml-exporter-panel .oeml-toggle { font-size: 14px; }
+#oeml-exporter-panel .oeml-theme-btn {
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.7;
+}
+#oeml-exporter-panel .oeml-theme-btn:hover {
+  opacity: 1;
+}
 #oeml-exporter-panel .oeml-body {
   display: flex;
   flex-direction: column;
@@ -61,15 +130,15 @@
 #oeml-exporter-panel .oeml-help {
   display: none;
   font-size: 11px;
-  color: #eaeaea;
+  color: var(--text);
 }
 #oeml-exporter-panel .oeml-help.show {
   display: block;
 }
 #oeml-exporter-panel .oeml-help-btn {
   background: none;
-  border: 1px solid #555;
-  color: #eaeaea;
+  border: 1px solid var(--border-btn);
+  color: var(--text);
   border-radius: 50%;
   width: 16px;
   height: 16px;
@@ -81,7 +150,7 @@
   padding: 0;
 }
 #oeml-exporter-panel .oeml-help-btn:hover {
-  background: rgba(255,255,255,0.08);
+  background: var(--btn-hover);
 }
 #oeml-exporter-panel .oeml-help ol {
   margin: 6px 0 8px 18px;
@@ -91,20 +160,20 @@
   margin: 2px 0;
 }
 #oeml-exporter-panel .oeml-help code {
-  background: rgba(255,255,255,.08);
+  background: var(--help-code-bg);
   padding: 1px 4px;
   border-radius: 4px;
 }
 #oeml-exporter-panel .oeml-note {
-  color: #eaeaea;
+  color: var(--text-secondary);
 }
 #oeml-exporter-panel .oeml-input {
   display: none;
   width: 100%;
   box-sizing: border-box;
-  background: #111;
-  color: #eaeaea;
-  border: 1px solid #444;
+  background: var(--bg-input);
+  color: var(--text);
+  border: 1px solid var(--border-input);
   border-radius: 6px;
   padding: 6px;
   font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -122,7 +191,7 @@
   padding: 8px 10px;
   border: 0;
   border-radius: 6px;
-  color: #fff;
+  color: var(--btn-text);
   cursor: pointer;
   font-weight: 600;
 }
@@ -131,7 +200,7 @@
   cursor: not-allowed;
 }
 #oeml-exporter-panel .oeml-status {
-  color: #eaeaea;
+  color: var(--text);
 }
 #oeml-exporter-panel .oeml-folder-section {
   margin: 4px 0;
@@ -164,9 +233,9 @@
   justify-content: center;
   height: 20px;
   box-sizing: border-box;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid #444;
-  color: #eaeaea;
+  background: var(--bg-folder-item);
+  border: 1px solid var(--border-folder);
+  color: var(--text);
   border-radius: 4px;
   cursor: pointer;
   font-size: 10px;
@@ -181,9 +250,9 @@
 #oeml-exporter-panel .oeml-folder-reload:hover,
 #oeml-exporter-panel .oeml-folder-btn:hover,
 #oeml-exporter-panel .oeml-folder-sub-label:hover {
-  background: rgba(255,255,255,0.14);
-  color: #fff;
-  border-color: #666;
+  background: var(--folder-hover-bg);
+  color: var(--text);
+  border-color: var(--folder-hover-border);
 }
 #oeml-exporter-panel .oeml-folder-sub-label input[type="checkbox"] {
   margin-right: 4px;
@@ -191,11 +260,11 @@
 #oeml-exporter-panel .oeml-folder-list {
   max-height: 200px;
   overflow-y: auto;
-  background: rgba(0,0,0,0.35);
+  background: var(--bg-folder-list);
   border-radius: 6px;
   padding: 4px 16px 4px 6px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.25) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 #oeml-exporter-panel .oeml-folder-list::-webkit-scrollbar {
   width: 6px;
@@ -204,11 +273,11 @@
   background: transparent;
 }
 #oeml-exporter-panel .oeml-folder-list::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.25);
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 #oeml-exporter-panel .oeml-folder-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(255,255,255,0.4);
+  background: var(--scrollbar-thumb-hover);
 }
 #oeml-exporter-panel .oeml-folder-item {
   display: flex;
@@ -222,7 +291,7 @@
 #oeml-exporter-panel .oeml-folder-count {
   margin-left: auto;
   font-size: 10px;
-  color: #888;
+  color: var(--text-muted);
   padding-left: 8px;
 }
 #oeml-exporter-panel input[type="checkbox"] {
@@ -230,9 +299,9 @@
   -webkit-appearance: none;
   width: 12px;
   height: 12px;
-  border: 1px solid #555;
+  border: 1px solid var(--border-checkbox);
   border-radius: 3px;
-  background: #222;
+  background: var(--bg-checkbox);
   cursor: pointer;
   position: relative;
   outline: none;
@@ -243,14 +312,14 @@
   justify-content: center;
 }
 #oeml-exporter-panel input[type="checkbox"]:checked {
-  background: #0f6cbd;
-  border-color: #0f6cbd;
+  background: var(--checkbox-checked-bg);
+  border-color: var(--checkbox-checked-border);
 }
 #oeml-exporter-panel input[type="checkbox"]:checked::after {
   content: '';
   width: 2.5px;
   height: 5px;
-  border: solid #fff;
+  border: solid var(--btn-text);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
   position: absolute;
@@ -259,7 +328,7 @@
 }
 #oeml-exporter-panel .oeml-folder-sub {
   margin-top: 4px;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--folder-sub-border);
   padding-top: 6px;
   font-style: italic;
 }
@@ -268,16 +337,16 @@
 #oeml-exporter-panel .oeml-folder-muted {
   padding: 6px 2px;
   font-size: 11px;
-  color: #aaa;
+  color: var(--text-secondary);
 }
 #oeml-exporter-panel .oeml-folder-error {
-  color: #f88;
+  color: var(--text-error);
 }
 #oeml-exporter-panel .oeml-log {
   padding: 8px;
   max-height: 45vh;
   overflow: auto;
-  background: rgba(0,0,0,0.55);
+  background: var(--bg-log);
   border-radius: 6px;
   white-space: pre-wrap;
   font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

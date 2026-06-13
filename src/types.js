@@ -52,6 +52,7 @@
  * @property {HTMLButtonElement} deselectAllBtn
  * @property {HTMLInputElement} subCb
  * @property {HTMLButtonElement} sortBtn
+ * @property {HTMLButtonElement} themeBtn
  *
  * @typedef {Object} AppState
  * @property {FileSystemDirectoryHandle|null} rootDir

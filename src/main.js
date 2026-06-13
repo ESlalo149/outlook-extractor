@@ -15,6 +15,23 @@ const { panel } = ui;
 setCollapsed(true);
 setupDrag(panel, ui.header, toggleCollapsed);
 
+const savedTheme = /** @type {'dark' | 'light'} */ (
+  localStorage.getItem('oeml-theme') ||
+    (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+);
+
+/**
+ * @param {'dark' | 'light'} theme
+ */
+function setTheme(theme) {
+  panel.dataset.theme = theme;
+  ui.themeBtn.textContent = theme === 'dark' ? '☀' : '☾';
+  ui.themeBtn.title = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  localStorage.setItem('oeml-theme', theme);
+}
+
+setTheme(savedTheme);
+
 onResize = () => {
   const rect = panel.getBoundingClientRect();
   const maxLeft = Math.max(0, window.innerWidth - rect.width);
@@ -42,6 +59,11 @@ const state = {
 };
 
 ui.tokenInput.addEventListener('input', updateButtons);
+ui.themeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const next = panel.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+});
 ui.pickBtn.addEventListener('click', pickFolder);
 ui.testBtn.addEventListener('click', testToken);
 ui.startBtn.addEventListener('click', startExport);
