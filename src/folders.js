@@ -34,28 +34,6 @@ function renderFolderCheckboxes() {
         return;
     }
 
-    const selectAll = document.createElement('button');
-    selectAll.className = 'oeml-folder-btn';
-    selectAll.textContent = 'Select all';
-    selectAll.addEventListener('click', () => {
-        state.folders.forEach((f) => state.selectedFolders.add(f.id));
-        refreshFolderChecks();
-    });
-
-    const deselectAll = document.createElement('button');
-    deselectAll.className = 'oeml-folder-btn';
-    deselectAll.textContent = 'Deselect all';
-    deselectAll.addEventListener('click', () => {
-        state.selectedFolders.clear();
-        refreshFolderChecks();
-    });
-
-    const btnWrap = document.createElement('div');
-    btnWrap.className = 'oeml-folder-btns';
-    btnWrap.append(selectAll, deselectAll);
-
-    container.append(btnWrap);
-
     state.folders.forEach((f) => {
         const label = document.createElement('label');
         label.className = 'oeml-folder-item';
@@ -78,22 +56,6 @@ function renderFolderCheckboxes() {
         label.append(cb, span, count);
         container.append(label);
     });
-
-    const subRow = document.createElement('label');
-    subRow.className = 'oeml-folder-item oeml-folder-sub';
-
-    const subCb = document.createElement('input');
-    subCb.type = 'checkbox';
-    subCb.checked = state.includeSubfolders;
-    subCb.addEventListener('change', () => {
-        state.includeSubfolders = subCb.checked;
-    });
-
-    const subSpan = document.createElement('span');
-    subSpan.textContent = 'Include subfolders';
-
-    subRow.append(subCb, subSpan);
-    container.append(subRow);
 }
 
 function refreshFolderChecks() {

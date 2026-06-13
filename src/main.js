@@ -40,6 +40,18 @@ ui.testBtn.addEventListener('click', testToken);
 ui.startBtn.addEventListener('click', startExport);
 ui.stopBtn.addEventListener('click', stopExport);
 
+ui.selectAllBtn.addEventListener('click', () => {
+    state.folders.forEach((f) => state.selectedFolders.add(f.id));
+    refreshFolderChecks();
+});
+ui.deselectAllBtn.addEventListener('click', () => {
+    state.selectedFolders.clear();
+    refreshFolderChecks();
+});
+ui.subCb.addEventListener('change', () => {
+    state.includeSubfolders = ui.subCb.checked;
+});
+
 requestCachedToken().then(async (response) => {
     if (response?.token) {
         ui.tokenInput.value = response.token;
@@ -56,7 +68,6 @@ requestCachedToken().then(async (response) => {
     }
 });
 
-log('Ready. Click the header to expand.');
 updateButtons();
 
 async function pickFolder() {
@@ -83,19 +94,13 @@ async function testToken() {
         ui.tokenInput.value = token;
         updateButtons();
 
-        log(`Token extracted: ${tokenSummary(token)}`);
-
         const jwt = inspectJwt(token);
         if (jwt) {
             const exp = jwt.payload.exp ? new Date(jwt.payload.exp * 1000).toISOString() : '(none)';
-            log(`JWT aud: ${jwt.payload.aud ?? '(none)'}`);
-            log(`JWT scp: ${jwt.payload.scp ?? '(none)'}`);
             log(`JWT exp: ${exp}`);
             if (jwt.payload.preferred_username || jwt.payload.upn) {
                 log(`JWT user: ${jwt.payload.preferred_username || jwt.payload.upn}`);
             }
-        } else {
-            log('Token is not a decodable JWT in-browser. That is not necessarily a problem.');
         }
 
         const backend = await resolveBackend(token);
