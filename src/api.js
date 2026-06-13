@@ -13,6 +13,14 @@ function field(backend, graphValue, restValue) {
 }
 
 /**
+ * @param {import('./types').Backend} backend
+ * @returns {string}
+ */
+function foldersSegment(backend) {
+  return field(backend, 'mailFolders', 'mailfolders');
+}
+
+/**
  * @param {string} token
  * @param {import('./types').Backend|null|undefined} backend
  * @param {'json'|'bytes'} [kind]
@@ -156,6 +164,30 @@ async function* paged(token, backend, url) {
 
 /**
  * @param {string} token
+ * @param {string} base
+ * @param {string} aud
+ * @returns {Promise<{ backend: import('./types').Backend|null, failure: string|null }>}
+ */
+async function probeOutlookRestEndpoint(token, base, aud) {
+  /** @type {import('./types').Backend} */
+  const backend = { kind: 'outlook-rest', base, aud };
+  const res = await fetch(`${base}/me/mailfolders?$top=1`, {
+    headers: authHeaders(token, backend, 'json'),
+  });
+  const bodyText = await res.text().catch(() => '');
+
+  if (res.ok) {
+    return { backend, failure: null };
+  }
+
+  return {
+    backend: null,
+    failure: `${base} -> ${res.status} ${res.statusText}${bodyText ? ` — ${bodyText.slice(0, 220)}` : ''}`,
+  };
+}
+
+/**
+ * @param {string} token
  * @returns {Promise<import('./types').Backend>}
  */
 async function resolveBackend(token) {
@@ -175,20 +207,9 @@ async function resolveBackend(token) {
 
     const failures = [];
     for (const base of candidates) {
-      /** @type {import('./types').Backend} */
-      const testBackend = { kind: 'outlook-rest', base, aud };
-      const res = await fetch(`${base}/me/mailfolders?$top=1`, {
-        headers: authHeaders(token, testBackend, 'json'),
-      });
-      const bodyText = await res.text().catch(() => '');
-
-      if (res.ok) {
-        return testBackend;
-      }
-
-      failures.push(
-        `${base} -> ${res.status} ${res.statusText}${bodyText ? ` — ${bodyText.slice(0, 220)}` : ''}`,
-      );
+      const result = await probeOutlookRestEndpoint(token, base, aud);
+      if (result.backend) return result.backend;
+      if (result.failure) failures.push(result.failure);
     }
 
     throw new Error(
@@ -205,7 +226,7 @@ async function resolveBackend(token) {
  * @returns {string}
  */
 function topFoldersUrl(backend) {
-  const seg = field(backend, 'mailFolders', 'mailfolders');
+  const seg = foldersSegment(backend);
   const select = field(backend, 'id,displayName,totalItemCount', 'Id,DisplayName,TotalItemCount');
   return `${backend.base}/me/${seg}?$top=100&$select=${select}`;
 }
@@ -216,7 +237,7 @@ function topFoldersUrl(backend) {
  * @returns {string}
  */
 function childFoldersUrl(backend, folderId) {
-  const seg = field(backend, 'mailFolders', 'mailfolders');
+  const seg = foldersSegment(backend);
   const sub = field(backend, 'childFolders', 'childfolders');
   return `${backend.base}/me/${seg}/${encodeURIComponent(folderId)}/${sub}?$top=100`;
 }
@@ -227,7 +248,7 @@ function childFoldersUrl(backend, folderId) {
  * @returns {string}
  */
 function messagesUrl(backend, folderId) {
-  const seg = field(backend, 'mailFolders', 'mailfolders');
+  const seg = foldersSegment(backend);
   const select = field(
     backend,
     'id,subject,receivedDateTime,sentDateTime,createdDateTime,from,hasAttachments',
