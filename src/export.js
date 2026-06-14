@@ -152,7 +152,7 @@ export async function startExport() {
     ui.setToken(token, false);
     updateButtons();
   } catch (err) {
-    log.error(/** @type {Error} */ (err).message || String(err));
+    log.error((err && /** @type {Error} */ (err).message) || String(err));
     return;
   }
 
@@ -175,13 +175,13 @@ export async function startExport() {
   } catch (err) {
     if (
       /** @type {DOMException} */ (err).name === 'AbortError' ||
-      /** @type {Error} */ (err).message === ABORT_MSG
+      (err && /** @type {Error} */ (err).message) === ABORT_MSG
     ) {
       log.warn('Stopped by user.');
       setRunState('stopped');
       setStatus('Stopped.');
     } else {
-      log.error(/** @type {Error} */ (err).message || String(err));
+      log.error((err && /** @type {Error} */ (err).message) || String(err));
       setRunState('error');
       setStatus('Error. See log for details.');
     }

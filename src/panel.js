@@ -301,7 +301,7 @@ function createFolderSection() {
       const backend = await resolveBackend(token);
       await fetchAndShowFolders(token, backend);
     } catch (err) {
-      log.error(/** @type {Error} */ (err).message || String(err));
+      log.error((err && /** @type {Error} */ (err).message) || String(err));
     }
   });
 
@@ -337,7 +337,12 @@ function createFolderSection() {
 
   const folderList = document.createElement('div');
   folderList.className = 'oeml-folder-list';
-  folderList.innerHTML = '<div class="oeml-folder-muted">Test your token to load folders.</div>';
+  folderList.append(
+    Object.assign(document.createElement('div'), {
+      className: 'oeml-folder-muted',
+      textContent: 'Test your token to load folders.',
+    }),
+  );
 
   folderSection.append(folderHeader, folderList);
 

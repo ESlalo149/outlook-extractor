@@ -101,7 +101,7 @@ requestCachedToken()
         const backend = await resolveBackend(response.token);
         await fetchAndShowFolders(response.token, backend);
       } catch (e) {
-        log.warn('Auto-load folders failed:', /** @type {Error} */ (e).message || String(e));
+        log.warn('Auto-load folders failed:', (e && /** @type {Error} */ (e).message) || String(e));
       }
     } else {
       log.info('Open Outlook mail to auto-detect token, or paste one manually below.');
@@ -129,7 +129,7 @@ async function pickFolder() {
     );
   } catch (e) {
     if (/** @type {DOMException} */ (e).name !== 'AbortError')
-      log.error(/** @type {Error} */ (e).message || String(e));
+      log.error((e && /** @type {Error} */ (e).message) || String(e));
   }
 
   updateButtons();
@@ -182,6 +182,6 @@ async function testToken() {
 
     await fetchAndShowFolders(token, backend);
   } catch (err) {
-    log.error(/** @type {Error} */ (err).message || String(err));
+    log.error((err && /** @type {Error} */ (err).message) || String(err));
   }
 }
