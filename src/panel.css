@@ -195,6 +195,10 @@
   cursor: pointer;
   font-weight: 600;
 }
+#oeml-exporter-panel .oeml-btn-pick { background: #0f6cbd; }
+#oeml-exporter-panel .oeml-btn-test { background: #5c2d91; }
+#oeml-exporter-panel .oeml-btn-start { background: #107c10; }
+#oeml-exporter-panel .oeml-btn-stop { background: #a4262c; }
 #oeml-exporter-panel .oeml-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

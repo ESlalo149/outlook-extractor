@@ -207,16 +207,32 @@ function createHelpSection(helpBtn) {
 
   const help = document.createElement('div');
   help.className = 'oeml-help';
-  help.innerHTML = `
-      <div><strong>Usage</strong></div>
-      <ol>
-        <li>Click <b>Pick export folder</b> (Chromium required).</li>
-        <li>Token is auto-detected from Outlook network requests. If missing, paste a token manually below.</li>
-        <li>Click <b>Test token</b> to verify the token works.</li>
-        <li>Click <b>Start export</b> and keep this tab open. Re-runs skip existing files.</li>
-      </ol>
-      <div class="oeml-note">Exports .eml with attachments embedded. Drag the header to move; click it to collapse/expand.</div>
-    `;
+
+  const title = document.createElement('div');
+  const strong = document.createElement('strong');
+  strong.textContent = 'Usage';
+  title.append(strong);
+  help.append(title);
+
+  const list = document.createElement('ol');
+  const items = [
+    'Click <b>Pick export folder</b> (Chromium required).',
+    'Token is auto-detected from Outlook network requests. If missing, paste a token manually below.',
+    'Click <b>Test token</b> to verify the token works.',
+    'Click <b>Start export</b> and keep this tab open. Re-runs skip existing files.',
+  ];
+  for (const html of items) {
+    const li = document.createElement('li');
+    li.innerHTML = html;
+    list.append(li);
+  }
+  help.append(list);
+
+  const note = document.createElement('div');
+  note.className = 'oeml-note';
+  note.textContent =
+    'Exports .eml with attachments embedded. Drag the header to move; click it to collapse/expand.';
+  help.append(note);
 
   const tokenInput = document.createElement('textarea');
   tokenInput.className = 'oeml-input';
@@ -335,10 +351,10 @@ function createButtonBar() {
   const buttons = document.createElement('div');
   buttons.className = 'oeml-buttons';
 
-  const pickBtn = makeButton('Pick export folder', '#0f6cbd');
-  const testBtn = makeButton('Test token', '#5c2d91');
-  const startBtn = makeButton('Start export', '#107c10');
-  const stopBtn = makeButton('Stop', '#a4262c');
+  const pickBtn = makeButton('Pick export folder', 'pick');
+  const testBtn = makeButton('Test token', 'test');
+  const startBtn = makeButton('Start export', 'start');
+  const stopBtn = makeButton('Stop', 'stop');
 
   buttons.append(pickBtn, testBtn, startBtn, stopBtn);
   return { buttons, pickBtn, testBtn, startBtn, stopBtn };
@@ -412,13 +428,12 @@ export function buildUI() {
 
 /**
  * @param {string} label
- * @param {string} bg
+ * @param {string} variant
  * @returns {HTMLButtonElement}
  */
-function makeButton(label, bg) {
+function makeButton(label, variant) {
   const btn = document.createElement('button');
-  btn.className = 'oeml-btn';
+  btn.className = `oeml-btn oeml-btn-${variant}`;
   btn.textContent = label;
-  btn.style.background = bg;
   return btn;
 }
