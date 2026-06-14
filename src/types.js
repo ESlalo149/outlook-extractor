@@ -59,7 +59,7 @@
  * @typedef {Object} AppState
  * @property {FileSystemDirectoryHandle|null} rootDir
  * @property {boolean} exporting
- * @property {boolean} abort
+
  * @property {import('./types').NormalizedFolder[]} folders
  * @property {Set<string>} selectedFolders
  * @property {boolean} includeSubfolders

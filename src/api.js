@@ -138,12 +138,14 @@ export const rttSamples = [];
  * @param {string} url
  * @param {'json'|'bytes'} [kind]
  * @param {number} [attempt]
+ * @param {AbortSignal} [signal]
  * @returns {Promise<any|Uint8Array>}
  */
-export async function apiRequest(token, backend, url, kind = 'json', attempt = 0) {
+export async function apiRequest(token, backend, url, kind = 'json', attempt = 0, signal) {
   const startTime = Date.now();
   const res = await fetch(url, {
     headers: authHeaders(token, backend, kind),
+    signal,
   });
 
   const rtt = Date.now() - startTime;
@@ -163,9 +165,9 @@ export async function apiRequest(token, backend, url, kind = 'json', attempt = 0
       delay = (0.5 + Math.random() * 0.5) * delay;
     }
     const finalDelay = Math.max(retryAfter, delay);
-    log(`Rate-limited. Waiting ${(finalDelay / 1000).toFixed(2)}s...`);
+    log.warn(`Rate-limited. Waiting ${(finalDelay / 1000).toFixed(2)}s...`);
     await sleep(finalDelay);
-    return apiRequest(token, backend, url, kind, attempt + 1);
+    return apiRequest(token, backend, url, kind, attempt + 1, signal);
   }
 
   if (!res.ok) {
@@ -181,11 +183,12 @@ export async function apiRequest(token, backend, url, kind = 'json', attempt = 0
  * @param {string} token
  * @param {import('./types').Backend} backend
  * @param {string} url
+ * @param {AbortSignal} [signal]
  * @returns {AsyncGenerator<any, void, undefined>}
  */
-export async function* paged(token, backend, url) {
+export async function* paged(token, backend, url, signal) {
   while (url) {
-    const page = await apiRequest(token, backend, url, 'json');
+    const page = await apiRequest(token, backend, url, 'json', 0, signal);
     for (const item of page.value || []) yield item;
     url = page['@odata.nextLink'] || page['@odata.nextlink'] || null;
   }

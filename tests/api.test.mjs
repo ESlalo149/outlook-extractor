@@ -6,7 +6,10 @@ const api = extractExports('src/api.js');
 beforeAll(() => {
   setupGlobals(['src/jwt.js', 'src/constants.js']);
   // Silence logs
-  globalThis.log = () => {};
+  globalThis.log = Object.assign(
+    () => {},
+    { info: () => {}, warn: () => {}, error: () => {} },
+  );
 });
 
 describe('field', () => {

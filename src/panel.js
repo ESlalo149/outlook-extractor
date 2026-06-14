@@ -38,6 +38,13 @@ export function log(...args) {
   }
 }
 
+/** @param {...any} args */
+log.info = (...args) => log(...args);
+/** @param {...any} args */
+log.warn = (...args) => log('[WARN]', ...args);
+/** @param {...any} args */
+log.error = (...args) => log('[ERROR]', ...args);
+
 /**
  * @param {string} text
  */
@@ -274,13 +281,13 @@ function createFolderSection() {
       ui.setToken(token, false);
       updateButtons();
       if (!token) {
-        log('Paste a token first.');
+        log.warn('Paste a token first.');
         return;
       }
       const backend = await resolveBackend(token);
       await fetchAndShowFolders(token, backend);
     } catch (err) {
-      log('ERROR:', /** @type {Error} */ (err).message || String(err));
+      log.error(/** @type {Error} */ (err).message || String(err));
     }
   });
 

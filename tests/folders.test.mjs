@@ -5,7 +5,10 @@ const folders = extractExports('src/folders.js');
 
 beforeAll(() => {
   setupGlobals(['src/constants.js']);
-  globalThis.log = () => {};
+  globalThis.log = Object.assign(
+    () => {},
+    { info: () => {}, warn: () => {}, error: () => {} },
+  );
   globalThis.updateButtons = () => {};
 });
 

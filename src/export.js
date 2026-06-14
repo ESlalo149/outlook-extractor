@@ -24,6 +24,9 @@ import { state, ui } from './globals.js';
 
 ('use strict');
 
+/** @type {AbortController|null} */
+let abortController = null;
+
 /**
  * @param {string} token
  * @param {import('./types').Backend} backend
@@ -31,8 +34,10 @@ import { state, ui } from './globals.js';
  * @returns {Promise<void>}
  */
 async function runExport(token, backend, rootDir) {
+  const signal = /** @type {AbortController} */ (abortController).signal;
+
   const assertNotAborted = () => {
-    if (state.abort) throw new Error(ABORT_MSG);
+    if (signal.aborted) throw new Error(ABORT_MSG);
   };
 
   /**
@@ -41,13 +46,20 @@ async function runExport(token, backend, rootDir) {
    * @param {{ names: Set<string>, keys: Set<string> }} existing
    * @param {number} depth
    */
-  async function exportMessagesForFolder(folderId, dir, existing, depth) {
+  /**
+   * @param {string} folderId
+   * @param {FileSystemDirectoryHandle} dir
+   * @param {{ names: Set<string>, keys: Set<string> }} existing
+   * @param {number} depth
+   * @param {string} folderName
+   */
+  async function exportMessagesForFolder(folderId, dir, existing, depth, folderName) {
     const pad = '  '.repeat(depth);
     let seen = 0;
     let saved = 0;
     let skipped = 0;
 
-    for await (const rawMsg of paged(token, backend, messagesUrl(backend, folderId))) {
+    for await (const rawMsg of paged(token, backend, messagesUrl(backend, folderId), signal)) {
       assertNotAborted();
       seen += 1;
 
@@ -60,12 +72,12 @@ async function runExport(token, backend, rootDir) {
         existing.names.has(meta.filename)
       ) {
         skipped += 1;
-        if (skipped % 100 === 0) log(`${pad}  skipped existing: ${skipped}`);
+        if (skipped % 100 === 0) log.info(`${pad}  skipped existing: ${skipped}`);
         continue;
       }
 
       const bytes = /** @type {Uint8Array} */ (
-        await apiRequest(token, backend, mimeUrl(backend, msg.id), 'bytes')
+        await apiRequest(token, backend, mimeUrl(backend, msg.id), 'bytes', 0, signal)
       );
       const actualName = await writeBytesSafe(dir, meta.filename, bytes, meta.stableKey, meta.date);
 
@@ -74,11 +86,14 @@ async function runExport(token, backend, rootDir) {
       existing.keys.add(meta.legacyKey);
 
       saved += 1;
-      if (saved % 20 === 0) log(`${pad}  saved: ${saved}`);
+      if (saved % 20 === 0) {
+        log.info(`${pad}  saved: ${saved}`);
+        setStatus(`Exporting ${folderName}: ${saved} messages saved`);
+      }
       await sleep(REQUEST_DELAY_MS);
     }
 
-    log(`${pad}  messages complete: seen=${seen}, saved=${saved}, skipped=${skipped}`);
+    log.info(`${pad}  messages complete: seen=${seen}, saved=${saved}, skipped=${skipped}`);
   }
 
   /**
@@ -90,7 +105,7 @@ async function runExport(token, backend, rootDir) {
     assertNotAborted();
 
     if (depth >= MAX_FOLDER_DEPTH) {
-      log('Skipping deep nesting at depth ' + depth);
+      log.warn('Skipping deep nesting at depth ' + depth);
       return;
     }
 
@@ -100,19 +115,24 @@ async function runExport(token, backend, rootDir) {
     const existing = await scanExisting(dir);
 
     const pad = '  '.repeat(depth);
-    log(`${pad}Folder: ${folderName}`);
+    log.info(`${pad}Folder: ${folderName}`);
     setStatus(`Exporting: ${folderName}`);
 
-    await exportMessagesForFolder(folder.id, dir, existing, depth);
+    await exportMessagesForFolder(folder.id, dir, existing, depth, folderName);
 
     if (state.includeSubfolders) {
-      for await (const childRaw of paged(token, backend, childFoldersUrl(backend, folder.id))) {
+      for await (const childRaw of paged(
+        token,
+        backend,
+        childFoldersUrl(backend, folder.id),
+        signal,
+      )) {
         await exportFolder(childRaw, dir, depth + 1);
       }
     }
   }
 
-  for await (const rawFolder of paged(token, backend, topFoldersUrl(backend))) {
+  for await (const rawFolder of paged(token, backend, topFoldersUrl(backend), signal)) {
     const folder = normalizeFolder(rawFolder, backend);
     if (!state.selectedFolders.has(folder.id)) continue;
     await exportFolder(rawFolder, rootDir, 0);
@@ -121,7 +141,7 @@ async function runExport(token, backend, rootDir) {
 
 export async function startExport() {
   if (!state.rootDir) {
-    log('ERROR: pick a folder first.');
+    log.error('pick a folder first.');
     return;
   }
 
@@ -131,12 +151,12 @@ export async function startExport() {
     ui.setToken(token, false);
     updateButtons();
   } catch (err) {
-    log('ERROR:', /** @type {Error} */ (err).message || String(err));
+    log.error(/** @type {Error} */ (err).message || String(err));
     return;
   }
 
   state.exporting = true;
-  state.abort = false;
+  abortController = new AbortController();
   updateButtons();
   ui.logBox.textContent = '';
 
@@ -145,19 +165,22 @@ export async function startExport() {
 
   try {
     const backend = await resolveBackend(token);
-    log(`Starting export with backend ${backend.kind} @ ${backend.base}`);
-    log(`Token: ${tokenSummary(token)}`);
+    log.info(`Starting export with backend ${backend.kind} @ ${backend.base}`);
+    log.info(`Token: ${tokenSummary(token)}`);
     await runExport(token, backend, /** @type {FileSystemDirectoryHandle} */ (state.rootDir));
-    log('DONE');
+    log.info('DONE');
     setRunState('done');
     setStatus('Export complete.');
   } catch (err) {
-    if (/** @type {Error} */ (err).message === ABORT_MSG) {
-      log('Stopped by user.');
+    if (
+      /** @type {DOMException} */ (err).name === 'AbortError' ||
+      /** @type {Error} */ (err).message === ABORT_MSG
+    ) {
+      log.warn('Stopped by user.');
       setRunState('stopped');
       setStatus('Stopped.');
     } else {
-      log('ERROR:', /** @type {Error} */ (err).message || String(err));
+      log.error(/** @type {Error} */ (err).message || String(err));
       setRunState('error');
       setStatus('Error. See log for details.');
     }
@@ -168,8 +191,8 @@ export async function startExport() {
 }
 
 export function stopExport() {
-  if (state.exporting) {
-    state.abort = true;
-    log('Stop requested (will finish current request).');
+  if (state.exporting && abortController) {
+    abortController.abort();
+    log.warn('Stop requested.');
   }
 }

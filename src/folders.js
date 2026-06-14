@@ -29,9 +29,9 @@ export async function fetchAndShowFolders(token, backend) {
     state.selectedFolders = new Set(rawFolders.map((f) => f.id));
 
     renderFolderCheckboxes();
-    log(`${rawFolders.length} folder(s) loaded.`);
+    log.info(`${rawFolders.length} folder(s) loaded.`);
   } catch (err) {
-    log('ERROR loading folders:', /** @type {Error} */ (err).message || String(err));
+    log.error('loading folders: ' + /** @type {Error} */ ((err).message || String(err)));
     ui.folderList.replaceChildren(
       Object.assign(document.createElement('div'), {
         className: 'oeml-folder-error',

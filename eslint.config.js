@@ -21,6 +21,7 @@ module.exports = [
         atob: 'readonly',
         BigInt: 'readonly',
         localStorage: 'readonly',
+        AbortController: 'readonly',
       },
     },
     rules: {

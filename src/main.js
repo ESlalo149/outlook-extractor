@@ -96,23 +96,20 @@ requestCachedToken()
   .then(async (response) => {
     if (response?.token) {
       ui.setToken(response.token, true);
-      log('Token auto-detected from Outlook network requests.');
+      log.info('Token auto-detected from Outlook network requests.');
       updateButtons();
       try {
         const backend = await resolveBackend(response.token);
         await fetchAndShowFolders(response.token, backend);
       } catch (e) {
-        log(
-          'Auto-load folders failed (try Test token):',
-          /** @type {Error} */ (e).message || String(e),
-        );
+        log.warn('Auto-load folders failed:', /** @type {Error} */ (e).message || String(e));
       }
     } else {
-      log('Open Outlook mail to auto-detect token, or paste one manually below.');
+      log.info('Open Outlook mail to auto-detect token, or paste one manually below.');
     }
   })
   .catch((err) => {
-    log('Token initialization failed:', err?.message || String(err));
+    log.warn('Token initialization failed:', err?.message || String(err));
   });
 
 updateButtons();
@@ -122,7 +119,7 @@ updateButtons();
  */
 async function pickFolder() {
   if (!(/** @type {any} */ (window).showDirectoryPicker)) {
-    log('ERROR: showDirectoryPicker not available. Use a Chromium-based browser.');
+    log.error('showDirectoryPicker not available. Use a Chromium-based browser.');
     return;
   }
 
@@ -133,7 +130,7 @@ async function pickFolder() {
     );
   } catch (e) {
     if (/** @type {DOMException} */ (e).name !== 'AbortError')
-      log('ERROR:', /** @type {Error} */ (e).message || String(e));
+      log.error(/** @type {Error} */ (e).message || String(e));
   }
 
   updateButtons();
@@ -153,14 +150,14 @@ async function testToken() {
     const jwt = inspectJwt(token);
     if (jwt) {
       const exp = jwt.payload.exp ? new Date(jwt.payload.exp * 1000).toISOString() : '(none)';
-      log(`JWT exp: ${exp}`);
+      log.info(`JWT exp: ${exp}`);
       if (jwt.payload.preferred_username || jwt.payload.upn) {
-        log(`JWT user: ${jwt.payload.preferred_username || jwt.payload.upn}`);
+        log.info(`JWT user: ${jwt.payload.preferred_username || jwt.payload.upn}`);
       }
     }
 
     const backend = await resolveBackend(token);
-    log(`Backend: ${backend.kind} @ ${backend.base}`);
+    log.info(`Backend: ${backend.kind} @ ${backend.base}`);
 
     const me = await apiRequest(
       token,
@@ -170,7 +167,7 @@ async function testToken() {
         : `${backend.base}/me`,
       'json',
     );
-    log(`Identity probe OK: ${summarizeMe(me, backend)}`);
+    log.info(`Identity probe OK: ${summarizeMe(me, backend)}`);
 
     const folderProbe = await apiRequest(
       token,
@@ -180,12 +177,12 @@ async function testToken() {
         : `${backend.base}/me/mailfolders?$top=1&$select=Id,DisplayName`,
       'json',
     );
-    log(`Mail probe OK: ${folderProbe.value?.length ?? 0} item(s) returned in probe`);
-    log('Token test PASSED.');
+    log.info(`Mail probe OK: ${folderProbe.value?.length ?? 0} item(s) returned in probe`);
+    log.info('Token test PASSED.');
     ui.setToken(token, true);
 
     await fetchAndShowFolders(token, backend);
   } catch (err) {
-    log('ERROR:', /** @type {Error} */ (err).message || String(err));
+    log.error(/** @type {Error} */ (err).message || String(err));
   }
 }
