@@ -1,4 +1,21 @@
-'use strict';
+import { APP_ID } from './constants.js';
+import { state, ui } from './globals.js';
+import {
+  buildUI,
+  setCollapsed,
+  setupDrag,
+  toggleCollapsed,
+  updateButtons,
+  setStatus,
+  log,
+} from './panel.js';
+import { extractBearerToken, requestCachedToken } from './token.js';
+import { inspectJwt } from './jwt.js';
+import { resolveBackend, apiRequest, summarizeMe } from './api.js';
+import { fetchAndShowFolders, renderFolderCheckboxes, refreshFolderChecks } from './folders.js';
+import { startExport, stopExport } from './export.js';
+
+('use strict');
 
 let onResize;
 
@@ -8,8 +25,7 @@ if (existing) {
   if (onResize) window.removeEventListener('resize', onResize);
 }
 
-/** @type {import('./types').UIRefs} */
-const ui = buildUI();
+Object.assign(ui, buildUI());
 const { panel } = ui;
 
 setCollapsed(true);
@@ -46,17 +62,6 @@ onResize = () => {
   panel.style.top = `${ny}px`;
 };
 window.addEventListener('resize', onResize);
-
-/** @type {import('./types').AppState} */
-const state = {
-  rootDir: null,
-  exporting: false,
-  abort: false,
-  folders: [],
-  selectedFolders: new Set(),
-  includeSubfolders: true,
-  sortByCount: true,
-};
 
 ui.tokenInput.addEventListener('input', updateButtons);
 ui.themeBtn.addEventListener('click', (e) => {

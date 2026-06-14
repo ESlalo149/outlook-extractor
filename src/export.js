@@ -1,4 +1,28 @@
-'use strict';
+import { ABORT_MSG, REQUEST_DELAY_MS, MAX_FOLDER_DEPTH, MAX_DIRNAME_BYTES } from './constants.js';
+import { sleep, safePart } from './utils.js';
+import { inspectJwt, tokenSummary } from './jwt.js';
+import { extractBearerToken } from './token.js';
+import {
+  resolveBackend,
+  apiRequest,
+  paged,
+  topFoldersUrl,
+  messagesUrl,
+  mimeUrl,
+  childFoldersUrl,
+  normalizeFolder,
+  normalizeMessage,
+} from './api.js';
+import {
+  buildMessageFilename,
+  writeBytesSafe,
+  getOrCreateDir,
+  scanExisting,
+} from './filesystem.js';
+import { log, updateButtons, setStatus, setRunState } from './panel.js';
+import { state, ui } from './globals.js';
+
+('use strict');
 
 /**
  * @param {string} token
@@ -95,7 +119,7 @@ async function runExport(token, backend, rootDir) {
   }
 }
 
-async function startExport() {
+export async function startExport() {
   if (!state.rootDir) {
     log('ERROR: pick a folder first.');
     return;
@@ -143,7 +167,7 @@ async function startExport() {
   }
 }
 
-function stopExport() {
+export function stopExport() {
   if (state.exporting) {
     state.abort = true;
     log('Stop requested (will finish current request).');

@@ -11,7 +11,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  */
 export function extractExports(filePath) {
   const code = readFileSync(resolve(__dirname, '..', filePath), 'utf-8');
-  const clean = code.replace(/^['"]use strict['"];?\s*/m, '');
+  const clean = code
+    .replace(/^['"]use strict['"];?\s*/m, '')
+    .replace(/^export\s+/gm, '')
+    .replace(/^import\s+.*$/gm, '');
   const names = collectNames(clean);
   const body = `${clean}\nreturn { ${names.join(', ')} };`;
   const fn = new Function(body);

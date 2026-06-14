@@ -1,11 +1,24 @@
-'use strict';
+import { MAX_DIRNAME_BYTES, MAX_FILENAME_BYTES } from './constants.js';
+import {
+  safePart,
+  fnv1a64,
+  stamp,
+  messageKey,
+  shortId,
+  utf8Len,
+  truncateUtf8,
+  sanitizeWholeFilename,
+  truncateFilenamePreserveExt,
+} from './utils.js';
+
+('use strict');
 
 /**
  * @param {FileSystemDirectoryHandle} parent
  * @param {string} name
  * @returns {Promise<FileSystemDirectoryHandle>}
  */
-async function getOrCreateDir(parent, name) {
+export async function getOrCreateDir(parent, name) {
   const dirName = safePart(name, 'folder', MAX_DIRNAME_BYTES);
   try {
     return await parent.getDirectoryHandle(dirName, { create: true });
@@ -19,7 +32,7 @@ async function getOrCreateDir(parent, name) {
  * @param {FileSystemDirectoryHandle} dir
  * @returns {Promise<{names: Set<string>, keys: Set<string>}>}
  */
-async function scanExisting(dir) {
+export async function scanExisting(dir) {
   const names = new Set();
   const keys = new Set();
   const keyRegex = /(?:__)?(m-[0-9a-f]{16}|[A-Za-z0-9_-]{1,24})\.eml$/i;
@@ -43,7 +56,7 @@ async function scanExisting(dir) {
  * @param {import('./types').NormalizedMessage} msg
  * @returns {{ filename: string, stableKey: string, legacyKey: string, date: string }}
  */
-function buildMessageFilename(msg) {
+export function buildMessageFilename(msg) {
   const date = safePart(
     stamp(msg.receivedDateTime || msg.sentDateTime || msg.createdDateTime),
     'unknown-date',
@@ -75,7 +88,7 @@ function buildMessageFilename(msg) {
  * @param {string} date
  * @returns {Promise<string>}
  */
-async function writeBytesSafe(dir, preferredName, bytes, stableKey, date) {
+export async function writeBytesSafe(dir, preferredName, bytes, stableKey, date) {
   const candidates = [preferredName, `${date}__${stableKey}.eml`, `${stableKey}.eml`]
     .map((n) => truncateFilenamePreserveExt(n, MAX_FILENAME_BYTES))
     .filter((v, i, a) => v && a.indexOf(v) === i);

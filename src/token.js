@@ -3,7 +3,7 @@
 /**
  * @returns {Promise<{token: string}|null>}
  */
-async function requestCachedToken() {
+export async function requestCachedToken() {
   try {
     return await /** @type {Promise<{token: string}>} */ (
       chrome.runtime.sendMessage({ type: 'GET_TOKEN' })
@@ -17,7 +17,7 @@ async function requestCachedToken() {
  * @param {string|null|undefined} input
  * @returns {string}
  */
-function extractBearerToken(input) {
+export function extractBearerToken(input) {
   let s = String(input ?? '').trim();
   if (!s) throw new Error('Empty token input.');
 

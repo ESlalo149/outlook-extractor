@@ -1,11 +1,15 @@
-'use strict';
+import { paged, topFoldersUrl, normalizeFolder } from './api.js';
+import { log, updateButtons } from './panel.js';
+import { state, ui } from './globals.js';
+
+('use strict');
 
 /**
  * @param {string} token
  * @param {import('./types').Backend} backend
  * @returns {Promise<void>}
  */
-async function fetchAndShowFolders(token, backend) {
+export async function fetchAndShowFolders(token, backend) {
   state.folders = /** @type {import('./types').NormalizedFolder[]} */ ([]);
   state.selectedFolders = new Set();
   ui.folderList.replaceChildren(
@@ -40,7 +44,7 @@ async function fetchAndShowFolders(token, backend) {
   updateButtons();
 }
 
-function renderFolderCheckboxes() {
+export function renderFolderCheckboxes() {
   const container = ui.folderList;
   container.replaceChildren();
 
@@ -82,7 +86,7 @@ function renderFolderCheckboxes() {
   });
 }
 
-function refreshFolderChecks() {
+export function refreshFolderChecks() {
   const folders = /** @type {NodeListOf<HTMLInputElement>} */ (
     ui.folderList.querySelectorAll('.oeml-folder-item input[type="checkbox"]')
   );

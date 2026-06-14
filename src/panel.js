@@ -1,4 +1,10 @@
-'use strict';
+import { APP_ID, CLASS_COLLAPSED, DRAG_THRESHOLD_PX } from './constants.js';
+import { extractBearerToken } from './token.js';
+import { resolveBackend } from './api.js';
+import { fetchAndShowFolders } from './folders.js';
+import { state, ui } from './globals.js';
+
+('use strict');
 
 let logScrollScheduled = false;
 
@@ -8,7 +14,7 @@ let isCollapsed = true;
 /**
  * @param {...any} args
  */
-function log(...args) {
+export function log(...args) {
   const line = args
     .map((x) => {
       if (typeof x === 'string') return x;
@@ -35,14 +41,14 @@ function log(...args) {
 /**
  * @param {string} text
  */
-function setStatus(text) {
+export function setStatus(text) {
   ui.status.textContent = text;
 }
 
 /**
  * @param {string} stateText
  */
-function setRunState(stateText) {
+export function setRunState(stateText) {
   ui.stateBadge.textContent = stateText;
   ui.stateBadge.dataset.state = stateText;
 }
@@ -50,17 +56,17 @@ function setRunState(stateText) {
 /**
  * @param {boolean} value
  */
-function setCollapsed(value) {
+export function setCollapsed(value) {
   isCollapsed = value;
   ui.panel.classList.toggle(CLASS_COLLAPSED, isCollapsed);
   ui.toggle.textContent = isCollapsed ? '▸' : '▾';
 }
 
-function toggleCollapsed() {
+export function toggleCollapsed() {
   setCollapsed(!isCollapsed);
 }
 
-function updateButtons() {
+export function updateButtons() {
   const hasToken = !!ui.getToken().trim();
   const hasFolder = !!state.rootDir;
 
@@ -82,7 +88,7 @@ function updateButtons() {
  * @param {HTMLDivElement} header
  * @param {() => void} onToggle
  */
-function setupDrag(panel, header, onToggle) {
+export function setupDrag(panel, header, onToggle) {
   let active = false;
   let moved = false;
   let startX = 0;
@@ -356,7 +362,7 @@ function createLogBox() {
 /**
  * @returns {import('./types').UIRefs}
  */
-function buildUI() {
+export function buildUI() {
   const panel = document.createElement('div');
   panel.id = APP_ID;
   panel.className = CLASS_COLLAPSED;

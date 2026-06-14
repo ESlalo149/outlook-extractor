@@ -4,7 +4,7 @@
  * @param {string} seg
  * @returns {string}
  */
-function b64urlDecode(seg) {
+export function b64urlDecode(seg) {
   const base64 = seg.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64 + '='.repeat((4 - (base64.length % 4 || 4)) % 4);
   return decodeURIComponent(
@@ -16,7 +16,7 @@ function b64urlDecode(seg) {
  * @param {string|null|undefined} token
  * @returns {import('./types').JwtResult|null}
  */
-function inspectJwt(token) {
+export function inspectJwt(token) {
   const parts = String(token).split('.');
   if (parts.length !== 3) return null;
   try {
@@ -33,7 +33,7 @@ function inspectJwt(token) {
  * @param {string|null|undefined} token
  * @returns {string}
  */
-function tokenSummary(token) {
+export function tokenSummary(token) {
   token = String(token || '');
   if (token.length <= 24) return token;
   return `${token.slice(0, 12)}…${token.slice(-12)} (len ${token.length})`;

@@ -28,18 +28,7 @@
         "https://outlook.cloud.microsoft/*"
       ],
       "css": ["src/panel.css"],
-      "js": [
-        "src/constants.js",
-        "src/utils.js",
-        "src/jwt.js",
-        "src/token.js",
-        "src/api.js",
-        "src/filesystem.js",
-        "src/folders.js",
-        "src/export.js",
-        "src/panel.js",
-        "src/main.js"
-      ],
+      "js": ["dist/content.js"],
       "run_at": "document_idle"
     }
   ]

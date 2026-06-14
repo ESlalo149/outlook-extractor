@@ -1,4 +1,14 @@
-'use strict';
+import {
+  BACKOFF_BASE_MS,
+  BACKOFF_CAP_MS,
+  BACKOFF_JITTER,
+  ADAPTIVE_RTT_WINDOW,
+} from './constants.js';
+import { inspectJwt } from './jwt.js';
+import { sleep } from './utils.js';
+import { log } from './panel.js';
+
+('use strict');
 
 /**
  * Pick Graph or Outlook-REST field/value based on backend kind.
@@ -8,7 +18,7 @@
  * @param {T} restValue
  * @returns {T}
  */
-function field(backend, graphValue, restValue) {
+export function field(backend, graphValue, restValue) {
   return backend.kind === 'graph' ? graphValue : restValue;
 }
 
@@ -16,7 +26,7 @@ function field(backend, graphValue, restValue) {
  * @param {import('./types').Backend} backend
  * @returns {string}
  */
-function foldersSegment(backend) {
+export function foldersSegment(backend) {
   return field(backend, 'mailFolders', 'mailfolders');
 }
 
@@ -26,7 +36,7 @@ function foldersSegment(backend) {
  * @param {'json'|'bytes'} [kind]
  * @returns {Record<string, string>}
  */
-function authHeaders(token, backend, kind = 'json') {
+export function authHeaders(token, backend, kind = 'json') {
   /** @type {Record<string, string>} */
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -52,7 +62,7 @@ function authHeaders(token, backend, kind = 'json') {
  * @param {string} url
  * @returns {string[]}
  */
-function buildErrorHints(detail, backend, token, url) {
+export function buildErrorHints(detail, backend, token, url) {
   const jwt = /** @type {import('./types').JwtResult|null} */ (inspectJwt(token));
   const aud = String(jwt?.payload?.aud || '');
   const scp = String(jwt?.payload?.scp || '');
@@ -100,7 +110,7 @@ function buildErrorHints(detail, backend, token, url) {
  * @param {string} url
  * @returns {Error}
  */
-function buildApiError(res, bodyText, token, backend, url) {
+export function buildApiError(res, bodyText, token, backend, url) {
   let detail = bodyText.trim();
   try {
     const j = JSON.parse(bodyText);
@@ -120,7 +130,7 @@ function buildApiError(res, bodyText, token, backend, url) {
 }
 
 /** @type {number[]} */
-const rttSamples = [];
+export const rttSamples = [];
 
 /**
  * @param {string} token
@@ -130,7 +140,7 @@ const rttSamples = [];
  * @param {number} [attempt]
  * @returns {Promise<any|Uint8Array>}
  */
-async function apiRequest(token, backend, url, kind = 'json', attempt = 0) {
+export async function apiRequest(token, backend, url, kind = 'json', attempt = 0) {
   const startTime = Date.now();
   const res = await fetch(url, {
     headers: authHeaders(token, backend, kind),
@@ -173,7 +183,7 @@ async function apiRequest(token, backend, url, kind = 'json', attempt = 0) {
  * @param {string} url
  * @returns {AsyncGenerator<any, void, undefined>}
  */
-async function* paged(token, backend, url) {
+export async function* paged(token, backend, url) {
   while (url) {
     const page = await apiRequest(token, backend, url, 'json');
     for (const item of page.value || []) yield item;
@@ -187,7 +197,7 @@ async function* paged(token, backend, url) {
  * @param {string} aud
  * @returns {Promise<{ backend: import('./types').Backend|null, failure: string|null }>}
  */
-async function probeOutlookRestEndpoint(token, base, aud) {
+export async function probeOutlookRestEndpoint(token, base, aud) {
   /** @type {import('./types').Backend} */
   const backend = { kind: 'outlook-rest', base, aud };
   const res = await fetch(`${base}/me/mailfolders?$top=1`, {
@@ -209,7 +219,7 @@ async function probeOutlookRestEndpoint(token, base, aud) {
  * @param {string} token
  * @returns {Promise<import('./types').Backend>}
  */
-async function resolveBackend(token) {
+export async function resolveBackend(token) {
   const aud = String(
     /** @type {import('./types').JwtResult|null} */ (inspectJwt(token))?.payload?.aud || '',
   );
@@ -244,7 +254,7 @@ async function resolveBackend(token) {
  * @param {import('./types').Backend} backend
  * @returns {string}
  */
-function topFoldersUrl(backend) {
+export function topFoldersUrl(backend) {
   const seg = foldersSegment(backend);
   const select = field(backend, 'id,displayName,totalItemCount', 'Id,DisplayName,TotalItemCount');
   return `${backend.base}/me/${seg}?$top=100&$select=${select}`;
@@ -255,7 +265,7 @@ function topFoldersUrl(backend) {
  * @param {string} folderId
  * @returns {string}
  */
-function childFoldersUrl(backend, folderId) {
+export function childFoldersUrl(backend, folderId) {
   const seg = foldersSegment(backend);
   const sub = field(backend, 'childFolders', 'childfolders');
   return `${backend.base}/me/${seg}/${encodeURIComponent(folderId)}/${sub}?$top=100`;
@@ -266,7 +276,7 @@ function childFoldersUrl(backend, folderId) {
  * @param {string} folderId
  * @returns {string}
  */
-function messagesUrl(backend, folderId) {
+export function messagesUrl(backend, folderId) {
   const seg = foldersSegment(backend);
   const select = field(
     backend,
@@ -281,7 +291,7 @@ function messagesUrl(backend, folderId) {
  * @param {string} messageId
  * @returns {string}
  */
-function mimeUrl(backend, messageId) {
+export function mimeUrl(backend, messageId) {
   return `${backend.base}/me/messages/${encodeURIComponent(messageId)}/$value`;
 }
 
@@ -290,7 +300,7 @@ function mimeUrl(backend, messageId) {
  * @param {import('./types').Backend} backend
  * @returns {import('./types').NormalizedFolder}
  */
-function normalizeFolder(raw, backend) {
+export function normalizeFolder(raw, backend) {
   return {
     id: field(backend, raw.id, raw.Id),
     displayName: field(backend, raw.displayName, raw.DisplayName),
@@ -303,7 +313,7 @@ function normalizeFolder(raw, backend) {
  * @param {import('./types').Backend} backend
  * @returns {import('./types').NormalizedMessage}
  */
-function normalizeMessage(raw, backend) {
+export function normalizeMessage(raw, backend) {
   return {
     id: field(backend, raw.id, raw.Id),
     subject: field(backend, raw.subject, raw.Subject),
@@ -323,7 +333,7 @@ function normalizeMessage(raw, backend) {
  * @param {import('./types').Backend} backend
  * @returns {string}
  */
-function summarizeMe(me, backend) {
+export function summarizeMe(me, backend) {
   return backend.kind === 'graph'
     ? me.userPrincipalName || me.mail || me.displayName || me.id || '(unknown)'
     : me.EmailAddress || me.Name || me.DisplayName || me.Alias || me.Id || '(unknown)';
