@@ -290,7 +290,7 @@ function normalizeMessage(raw, backend) {
     subject: field(backend, raw.subject, raw.Subject),
     receivedDateTime: field(backend, raw.receivedDateTime, raw.ReceivedDateTime),
     sentDateTime: field(backend, raw.sentDateTime, raw.SentDateTime),
-    createdDateTime: field(backend, raw.createdDateTime, raw.LastModifiedDateTime),
+    createdDateTime: field(backend, raw.createdDateTime, raw.CreatedDateTime),
     fromAddress: field(
       backend,
       raw.from?.emailAddress?.address || 'unknown',

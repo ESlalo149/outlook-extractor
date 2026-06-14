@@ -210,6 +210,7 @@ function createHelpSection(helpBtn) {
   tokenInput.rows = 5;
   tokenInput.placeholder = 'Auto-detected from Outlook. Paste manually if needed.';
   tokenInput.spellcheck = false;
+  tokenInput.autocomplete = 'off';
 
   helpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   helpBtn.addEventListener('click', (e) => {

@@ -8,7 +8,12 @@
 async function fetchAndShowFolders(token, backend) {
   state.folders = /** @type {import('./types').NormalizedFolder[]} */ ([]);
   state.selectedFolders = new Set();
-  ui.folderList.innerHTML = '<div class="oeml-folder-loading">Loading folders...</div>';
+  ui.folderList.replaceChildren(
+    Object.assign(document.createElement('div'), {
+      className: 'oeml-folder-loading',
+      textContent: 'Loading folders...',
+    }),
+  );
 
   try {
     const rawFolders = /** @type {import('./types').NormalizedFolder[]} */ ([]);
@@ -23,7 +28,12 @@ async function fetchAndShowFolders(token, backend) {
     log(`${rawFolders.length} folder(s) loaded.`);
   } catch (err) {
     log('ERROR loading folders:', /** @type {Error} */ (err).message || String(err));
-    ui.folderList.innerHTML = '<div class="oeml-folder-error">Failed to load folders.</div>';
+    ui.folderList.replaceChildren(
+      Object.assign(document.createElement('div'), {
+        className: 'oeml-folder-error',
+        textContent: 'Failed to load folders.',
+      }),
+    );
     state.folders = /** @type {import('./types').NormalizedFolder[]} */ ([]);
   }
 
@@ -32,11 +42,15 @@ async function fetchAndShowFolders(token, backend) {
 
 function renderFolderCheckboxes() {
   const container = ui.folderList;
-  container.innerHTML = '';
+  container.replaceChildren();
 
   if (!state.folders.length) {
-    container.innerHTML =
-      '<div class="oeml-folder-muted">No folders loaded. Test your token first.</div>';
+    container.replaceChildren(
+      Object.assign(document.createElement('div'), {
+        className: 'oeml-folder-muted',
+        textContent: 'No folders loaded. Test your token first.',
+      }),
+    );
     return;
   }
 
