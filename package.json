@@ -4,7 +4,7 @@
   "private": true,
   "description": "Chrome extension to export Outlook Web mail to .eml files",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --outfile=dist/content.js",
+    "build": "esbuild src/main.js --bundle --outfile=dist/content.js --sourcemap",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
     "format": "prettier --write src/",
