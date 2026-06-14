@@ -66,4 +66,10 @@
  * @property {boolean} sortByCount
  */
 
+/**
+ * @global
+ * @interface Window
+ * @property {((this: Window, ev: UIEvent) => any) | null} [__oeml_onResize]
+ */
+
 export {};

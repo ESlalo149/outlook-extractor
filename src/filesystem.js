@@ -11,7 +11,7 @@ import {
   truncateFilenamePreserveExt,
 } from './utils.js';
 
-('use strict');
+const keyRegex = /(?:__)?(m-[0-9a-f]{16}|[A-Za-z0-9_-]{1,24})\.eml$/i;
 
 /**
  * @param {FileSystemDirectoryHandle} parent
@@ -35,7 +35,6 @@ export async function getOrCreateDir(parent, name) {
 export async function scanExisting(dir) {
   const names = new Set();
   const keys = new Set();
-  const keyRegex = /(?:__)?(m-[0-9a-f]{16}|[A-Za-z0-9_-]{1,24})\.eml$/i;
 
   try {
     for await (const [name, handle] of dir.entries()) {

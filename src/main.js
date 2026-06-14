@@ -15,14 +15,13 @@ import { resolveBackend, apiRequest, summarizeMe } from './api.js';
 import { fetchAndShowFolders, renderFolderCheckboxes, refreshFolderChecks } from './folders.js';
 import { startExport, stopExport } from './export.js';
 
-('use strict');
-
-let onResize;
-
 const existing = document.getElementById(APP_ID);
 if (existing) {
   existing.remove();
-  if (onResize) window.removeEventListener('resize', onResize);
+  if (/** @type {any} */ (window).__oeml_onResize) {
+    window.removeEventListener('resize', /** @type {any} */ (window).__oeml_onResize);
+    /** @type {any} */ (window).__oeml_onResize = null;
+  }
 }
 
 Object.assign(ui, buildUI());
@@ -48,7 +47,7 @@ function setTheme(theme) {
 
 setTheme(savedTheme);
 
-onResize = () => {
+/** @type {any} */ (window).__oeml_onResize = () => {
   const rect = panel.getBoundingClientRect();
   const maxLeft = Math.max(0, window.innerWidth - rect.width);
   const maxTop = Math.max(0, window.innerHeight - rect.height);
@@ -61,7 +60,7 @@ onResize = () => {
   panel.style.left = `${nx}px`;
   panel.style.top = `${ny}px`;
 };
-window.addEventListener('resize', onResize);
+window.addEventListener('resize', /** @type {any} */ (window).__oeml_onResize);
 
 ui.tokenInput.addEventListener('input', updateButtons);
 ui.themeBtn.addEventListener('click', (e) => {

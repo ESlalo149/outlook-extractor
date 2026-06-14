@@ -22,8 +22,6 @@ import {
 import { log, updateButtons, setStatus, setRunState } from './panel.js';
 import { state, ui } from './globals.js';
 
-('use strict');
-
 /** @type {AbortController|null} */
 let abortController = null;
 
@@ -140,6 +138,9 @@ async function runExport(token, backend, rootDir) {
 }
 
 export async function startExport() {
+  if (state.exporting) {
+    return;
+  }
   if (!state.rootDir) {
     log.error('pick a folder first.');
     return;

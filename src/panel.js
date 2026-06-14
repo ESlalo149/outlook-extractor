@@ -4,8 +4,6 @@ import { resolveBackend } from './api.js';
 import { fetchAndShowFolders } from './folders.js';
 import { state, ui } from './globals.js';
 
-('use strict');
-
 let logScrollScheduled = false;
 
 /** @type {boolean} */

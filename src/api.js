@@ -8,8 +8,6 @@ import { inspectJwt } from './jwt.js';
 import { sleep } from './utils.js';
 import { log } from './panel.js';
 
-('use strict');
-
 /**
  * Pick Graph or Outlook-REST field/value based on backend kind.
  * @template T
@@ -130,7 +128,7 @@ export function buildApiError(res, bodyText, token, backend, url) {
 }
 
 /** @type {number[]} */
-export const rttSamples = [];
+const rttSamples = [];
 
 /**
  * @param {string} token
