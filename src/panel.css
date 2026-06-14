@@ -22,6 +22,10 @@
   --checkbox-checked-border: #0f6cbd;
   --folder-sub-border: #333;
   --btn-text: #fff;
+  --btn-pick: #0f6cbd;
+  --btn-test: #5c2d91;
+  --btn-start: #107c10;
+  --btn-stop: #a4262c;
   --help-code-bg: rgba(255,255,255,0.08);
   --scrollbar-thumb: rgba(255,255,255,0.25);
   --scrollbar-thumb-hover: rgba(255,255,255,0.4);
@@ -50,6 +54,10 @@
   --checkbox-checked-border: #0f6cbd;
   --folder-sub-border: #ddd;
   --btn-text: #fff;
+  --btn-pick: #0f6cbd;
+  --btn-test: #5c2d91;
+  --btn-start: #107c10;
+  --btn-stop: #a4262c;
   --help-code-bg: rgba(0,0,0,0.06);
   --scrollbar-thumb: rgba(0,0,0,0.2);
   --scrollbar-thumb-hover: rgba(0,0,0,0.35);
@@ -195,10 +203,10 @@
   cursor: pointer;
   font-weight: 600;
 }
-#oeml-exporter-panel .oeml-btn-pick { background: #0f6cbd; }
-#oeml-exporter-panel .oeml-btn-test { background: #5c2d91; }
-#oeml-exporter-panel .oeml-btn-start { background: #107c10; }
-#oeml-exporter-panel .oeml-btn-stop { background: #a4262c; }
+#oeml-exporter-panel .oeml-btn-pick { background: var(--btn-pick); }
+#oeml-exporter-panel .oeml-btn-test { background: var(--btn-test); }
+#oeml-exporter-panel .oeml-btn-start { background: var(--btn-start); }
+#oeml-exporter-panel .oeml-btn-stop { background: var(--btn-stop); }
 #oeml-exporter-panel .oeml-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
