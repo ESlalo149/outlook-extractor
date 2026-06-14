@@ -31,3 +31,14 @@ function collectNames(code) {
   }
   return [...names];
 }
+
+/**
+ * Load multiple source files as globals (like script tags).
+ * @param {string[]} filePaths
+ */
+export function setupGlobals(filePaths) {
+  for (const fp of filePaths) {
+    const exports = extractExports(fp);
+    Object.assign(globalThis, exports);
+  }
+}
