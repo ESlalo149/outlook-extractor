@@ -90,7 +90,7 @@ ui.sortBtn.addEventListener('click', () => {
 requestCachedToken()
   .then(async (response) => {
     if (response?.token) {
-      ui.tokenInput.value = response.token;
+      ui.setToken(response.token, true);
       log('Token auto-detected from Outlook network requests.');
       updateButtons();
       try {
@@ -141,8 +141,8 @@ async function testToken() {
   ui.logBox.textContent = '';
 
   try {
-    const token = extractBearerToken(ui.tokenInput.value);
-    ui.tokenInput.value = token;
+    const token = extractBearerToken(ui.getToken());
+    ui.setToken(token, false);
     updateButtons();
 
     const jwt = inspectJwt(token);
@@ -177,6 +177,7 @@ async function testToken() {
     );
     log(`Mail probe OK: ${folderProbe.value?.length ?? 0} item(s) returned in probe`);
     log('Token test PASSED.');
+    ui.setToken(token, true);
 
     await fetchAndShowFolders(token, backend);
   } catch (err) {

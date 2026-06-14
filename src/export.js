@@ -103,8 +103,8 @@ async function startExport() {
 
   let token;
   try {
-    token = extractBearerToken(ui.tokenInput.value);
-    ui.tokenInput.value = token;
+    token = extractBearerToken(ui.getToken());
+    ui.setToken(token, false);
     updateButtons();
   } catch (err) {
     log('ERROR:', /** @type {Error} */ (err).message || String(err));

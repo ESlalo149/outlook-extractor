@@ -119,6 +119,9 @@ function buildApiError(res, bodyText, token, backend, url) {
   return new Error(msg);
 }
 
+/** @type {number[]} */
+const rttSamples = [];
+
 /**
  * @param {string} token
  * @param {import('./types').Backend} backend
@@ -128,9 +131,16 @@ function buildApiError(res, bodyText, token, backend, url) {
  * @returns {Promise<any|Uint8Array>}
  */
 async function apiRequest(token, backend, url, kind = 'json', attempt = 0) {
+  const startTime = Date.now();
   const res = await fetch(url, {
     headers: authHeaders(token, backend, kind),
   });
+
+  const rtt = Date.now() - startTime;
+  rttSamples.push(rtt);
+  if (rttSamples.length > ADAPTIVE_RTT_WINDOW) {
+    rttSamples.shift();
+  }
 
   if (res.status === 429 && attempt < 8) {
     const retryAfter = Number(res.headers.get('Retry-After') || '5');

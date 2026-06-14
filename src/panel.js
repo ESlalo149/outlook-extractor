@@ -61,7 +61,7 @@ function toggleCollapsed() {
 }
 
 function updateButtons() {
-  const hasToken = !!ui.tokenInput.value.trim();
+  const hasToken = !!ui.getToken().trim();
   const hasFolder = !!state.rootDir;
 
   ui.pickBtn.disabled = state.exporting;
@@ -189,9 +189,11 @@ function createHeader() {
 
 /**
  * @param {HTMLButtonElement} helpBtn
- * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement }}
+ * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement, getToken: () => string, setToken: (newToken: string, masked: boolean) => void }}
  */
 function createHelpSection(helpBtn) {
+  let token = '';
+
   const help = document.createElement('div');
   help.className = 'oeml-help';
   help.innerHTML = `
@@ -212,6 +214,10 @@ function createHelpSection(helpBtn) {
   tokenInput.spellcheck = false;
   tokenInput.autocomplete = 'off';
 
+  tokenInput.addEventListener('input', () => {
+    token = tokenInput.value;
+  });
+
   helpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   helpBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -222,7 +228,17 @@ function createHelpSection(helpBtn) {
     tokenInput.classList.toggle('show');
   });
 
-  return { help, tokenInput };
+  const getToken = () => token;
+  /**
+   * @param {string} newToken
+   * @param {boolean} masked
+   */
+  const setToken = (newToken, masked) => {
+    token = newToken;
+    tokenInput.value = masked ? '••••••••' : token;
+  };
+
+  return { help, tokenInput, getToken, setToken };
 }
 
 /**
@@ -246,8 +262,8 @@ function createFolderSection() {
   folderReload.title = 'Reload folders from server';
   folderReload.addEventListener('click', async () => {
     try {
-      const token = extractBearerToken(ui.tokenInput.value);
-      ui.tokenInput.value = token;
+      const token = extractBearerToken(ui.getToken());
+      ui.setToken(token, false);
       updateButtons();
       if (!token) {
         log('Paste a token first.');
@@ -344,7 +360,7 @@ function buildUI() {
   panel.className = CLASS_COLLAPSED;
 
   const { header, stateBadge, helpBtn, themeBtn, toggle } = createHeader();
-  const { help, tokenInput } = createHelpSection(helpBtn);
+  const { help, tokenInput, getToken, setToken } = createHelpSection(helpBtn);
   const { folderSection, folderList, sortBtn, selectAllBtn, deselectAllBtn, subCb } =
     createFolderSection();
   const { buttons, pickBtn, testBtn, startBtn, stopBtn } = createButtonBar();
@@ -376,6 +392,8 @@ function buildUI() {
     deselectAllBtn,
     subCb,
     sortBtn,
+    getToken,
+    setToken,
   };
 }
 

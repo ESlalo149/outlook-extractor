@@ -53,6 +53,8 @@
  * @property {HTMLInputElement} subCb
  * @property {HTMLButtonElement} sortBtn
  * @property {HTMLButtonElement} themeBtn
+ * @property {() => string} getToken
+ * @property {(token: string, masked: boolean) => void} setToken
  *
  * @typedef {Object} AppState
  * @property {FileSystemDirectoryHandle|null} rootDir
