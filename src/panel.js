@@ -215,7 +215,9 @@ function createHelpSection(helpBtn) {
   tokenInput.autocomplete = 'off';
 
   tokenInput.addEventListener('input', () => {
-    token = tokenInput.value;
+    if (!tokenInput.value.includes('•')) {
+      token = tokenInput.value;
+    }
   });
 
   helpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());

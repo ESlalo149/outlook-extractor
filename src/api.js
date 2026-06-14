@@ -143,9 +143,18 @@ async function apiRequest(token, backend, url, kind = 'json', attempt = 0) {
   }
 
   if (res.status === 429 && attempt < 8) {
-    const retryAfter = Number(res.headers.get('Retry-After') || '5');
-    log(`Rate-limited. Waiting ${retryAfter}s...`);
-    await sleep(retryAfter * 1000);
+    const retryAfter = Number(res.headers.get('Retry-After') || '0') * 1000;
+    const avgRtt = rttSamples.length
+      ? rttSamples.reduce((sum, r) => sum + r, 0) / rttSamples.length
+      : 0;
+    let delay = (BACKOFF_BASE_MS + avgRtt) * Math.pow(2, attempt);
+    delay = Math.min(delay, BACKOFF_CAP_MS);
+    if (BACKOFF_JITTER) {
+      delay = (0.5 + Math.random() * 0.5) * delay;
+    }
+    const finalDelay = Math.max(retryAfter, delay);
+    log(`Rate-limited. Waiting ${(finalDelay / 1000).toFixed(2)}s...`);
+    await sleep(finalDelay);
     return apiRequest(token, backend, url, kind, attempt + 1);
   }
 
