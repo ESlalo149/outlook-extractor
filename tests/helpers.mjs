@@ -14,7 +14,7 @@ export function extractExports(filePath) {
   const clean = code
     .replace(/^['"]use strict['"];?\s*/m, '')
     .replace(/^export\s+/gm, '')
-    .replace(/^import\s+.*$/gm, '');
+    .replace(/^import\s+[\s\S]*?;\s*/gm, '');
   const names = collectNames(clean);
   const body = `${clean}\nreturn { ${names.join(', ')} };`;
   const fn = new Function(body);
