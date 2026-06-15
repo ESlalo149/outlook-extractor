@@ -216,14 +216,22 @@ function createHelpSection(helpBtn) {
 
   const list = document.createElement('ol');
   const items = [
-    'Click <b>Pick export folder</b> (Chromium required).',
-    'Token is auto-detected from Outlook network requests. If missing, paste a token manually below.',
-    'Click <b>Test token</b> to verify the token works.',
-    'Click <b>Start export</b> and keep this tab open. Re-runs skip existing files.',
+    ['Click ', 'Pick export folder', ' (Chromium required).'],
+    [
+      'Token is auto-detected from Outlook network requests. If missing, paste a token manually below.',
+    ],
+    ['Click ', 'Test token', ' to verify the token works.'],
+    ['Click ', 'Start export', ' and keep this tab open. Re-runs skip existing files.'],
   ];
-  for (const html of items) {
+  for (const parts of items) {
     const li = document.createElement('li');
-    li.innerHTML = html;
+    li.append(document.createTextNode(parts[0]));
+    if (parts.length > 1) {
+      const b = document.createElement('b');
+      b.textContent = parts[1];
+      li.append(b);
+      li.append(document.createTextNode(parts[2]));
+    }
     list.append(li);
   }
   help.append(list);

@@ -1,5 +1,3 @@
-'use strict';
-
 /** @type {import('./types').AppState} */
 const state = {
   rootDir: null,

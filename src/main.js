@@ -15,12 +15,14 @@ import { resolveBackend, apiRequest, summarizeMe } from './api.js';
 import { fetchAndShowFolders, renderFolderCheckboxes, refreshFolderChecks } from './folders.js';
 import { startExport, stopExport } from './export.js';
 
+const w = /** @type {any} */ (window);
+
 const existing = document.getElementById(APP_ID);
 if (existing) {
   existing.remove();
-  if (/** @type {any} */ (window).__oeml_onResize) {
-    window.removeEventListener('resize', /** @type {any} */ (window).__oeml_onResize);
-    /** @type {any} */ (window).__oeml_onResize = null;
+  if (w.__oeml_onResize) {
+    window.removeEventListener('resize', w.__oeml_onResize);
+    w.__oeml_onResize = null;
   }
 }
 
@@ -47,7 +49,7 @@ function setTheme(theme) {
 
 setTheme(savedTheme);
 
-/** @type {any} */ (window).__oeml_onResize = () => {
+w.__oeml_onResize = () => {
   const rect = panel.getBoundingClientRect();
   const maxLeft = Math.max(0, window.innerWidth - rect.width);
   const maxTop = Math.max(0, window.innerHeight - rect.height);
@@ -60,7 +62,7 @@ setTheme(savedTheme);
   panel.style.left = `${nx}px`;
   panel.style.top = `${ny}px`;
 };
-window.addEventListener('resize', /** @type {any} */ (window).__oeml_onResize);
+window.addEventListener('resize', w.__oeml_onResize);
 
 ui.tokenInput.addEventListener('input', updateButtons);
 ui.themeBtn.addEventListener('click', (e) => {
@@ -117,13 +119,13 @@ updateButtons();
  * @returns {Promise<void>}
  */
 async function pickFolder() {
-  if (!(/** @type {any} */ (window).showDirectoryPicker)) {
+  if (!w.showDirectoryPicker) {
     log.error('showDirectoryPicker not available. Use a Chromium-based browser.');
     return;
   }
 
   try {
-    state.rootDir = await /** @type {any} */ (window).showDirectoryPicker({ mode: 'readwrite' });
+    state.rootDir = await w.showDirectoryPicker({ mode: 'readwrite' });
     setStatus(
       `Folder selected: ${/** @type {FileSystemDirectoryHandle} */ (state.rootDir).name || '(unnamed)'}`,
     );
