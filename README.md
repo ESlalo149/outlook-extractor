@@ -2,68 +2,97 @@
 
 ## Overview
 
-The Outlook EML Exporter is a Chrome extension that enables users to export Outlook Web mail to .eml files with embedded attachments. The extension intercepts authentication tokens from Outlook network requests and uses them to access the Outlook REST API and Microsoft Graph API to download emails and save them locally.
+The Outlook EML Exporter is a Chrome extension that enables users to export Outlook Web mail to `.eml` files with embedded attachments. The extension intercepts authentication tokens from Outlook network requests and uses them to access the Outlook REST API or Microsoft Graph API to download emails and save them locally.
 
 ## Architecture
 
+### Host Permissions & Support
+
+Supported Outlook domains:
+
+- `https://outlook.office.com/*`
+- `https://outlook.office365.com/*`
+- `https://outlook.live.com/*`
+- `https://outlook.cloud.microsoft/*`
+- `https://graph.microsoft.com/*`
+
 ### Core Components
 
-1. **Background Service Worker** (`background.js`)
-   - Intercepts and caches Authorization: Bearer tokens
-   - Listens to web requests from Outlook web pages
-   - Provides token cache to content scripts
+1. **Background Service Worker** ([background.js](background.js))
+   - Intercepts and caches `Authorization: Bearer` tokens from headers via `chrome.webRequest`.
+   - Caches token temporarily in `chrome.storage.session`.
+   - Listens to internal runtime messages (`GET_TOKEN`) from the content script.
 
-2. **Content Scripts** (`src/main.js`, `src/panel.js`)
-   - Injects UI into Outlook web pages
-   - Handles user interactions
-   - Manages extension state and API calls
+2. **Content Script Bundle** ([dist/content.js](dist/content.js))
+   - Compiled production bundle containing the UI and execution scripts.
+   - Built from [src/main.js](src/main.js) using esbuild.
+   - Runs in the context of matching Outlook tabs.
 
-3. **API Client** (`src/api.js`)
-   - Communicates with Microsoft Graph and Outlook REST APIs
-   - Handles authentication and request formatting
-   - Manages rate limiting and error handling
+3. **Modules (Under [src/](src))**
+   - [main.js](src/main.js): Orchestrates UI, event listeners, token testing, and layout resize events.
+   - [panel.js](src/panel.js): Builds UI DOM elements (buttons, logs, settings, dark/light theme, toggle collapse, and pointer-based dragging).
+   - [folders.js](src/folders.js): Fetches top-level folders, renders checkbox items, and handles sorting.
+   - [export.js](src/export.js): Orchestrates the download pipeline (iterates folders, normalizes data, and handles Abort Signals).
+   - [api.js](src/api.js): Backend resolution, HTTP fetching, paging helpers, and error categorization.
+   - [filesystem.js](src/filesystem.js): Saves messages via File System Access API, scanning existing items to prevent duplicates.
+   - [token.js](src/token.js): RegEx-based token extraction from raw HTTP/curl headers and messages.
+   - [jwt.js](src/jwt.js): Decodes Base64Url JWT payloads to extract expiration metadata and user info.
+   - [utils.js](src/utils.js): Core functions for FNV-1a-64 hashing, UTF-8 truncation, and path sanitization.
+   - [globals.js](src/globals.js): Proxy-backed reactive UI state and settings.
+   - [log.js](src/log.js): Contextual logger and safe error parser.
+   - [types.js](src/types.js): JSDoc Type Definitions.
+   - [constants.js](src/constants.js): Limits, thresholds, delays, and backoff constants.
 
-4. **File System Access** (`src/filesystem.js`)
-   - Saves downloaded emails as .eml files
-   - Manages folder structure and deduplication
-   - Handles file permissions and naming
+---
 
-5. **Utility Functions** (`src/utils.js`, `src/jwt.js`, `src/token.js`)
-   - JWT token parsing and validation
-   - UTF-8 encoding utilities
-   - Filename sanitization
-   - Sleep and delay functions
+### Core Mechanics & Execution Flow
 
-### Execution Flow
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Outlook as Outlook Web Client
+    participant BG as background.js
+    participant UI as dist/content.js
+    participant API as MS APIs (Graph/REST)
+    participant FS as File System Access API
 
-1. **Token Detection** (Background Script)
-   - Monitors Outlook network requests
-   - Extracts Bearer tokens from Authorization headers
-   - Caches tokens for content script access
+    Outlook->>API: Network Request (with Authorization Header)
+    Note over BG: chrome.webRequest intercept
+    BG->>BG: Extract Bearer Token & cache in session storage
+    UI->>BG: sendMessage({ type: 'GET_TOKEN' })
+    BG-->>UI: Return Cached Token
+    UI->>UI: Parse JWT (resolve API kind via 'aud')
+    UI->>API: Fetch Folders & Messages
+    API-->>UI: JSON / ArrayBuffer Data
+    UI->>FS: Scan existing files (prevent duplicates via FNV-1a-64)
+    UI->>FS: Write files safely as .eml (with embedded attachments)
+```
 
-2. **UI Injection** (Content Script)
-   - Builds user interface with folder selection
-   - Provides export, test, and stop buttons
-   - Displays export progress and status
+#### Dual-Backend Resolution
 
-3. **API Authentication** (Content Script)
-   - Retrieves cached tokens
-   - Validates token format
-   - Initiates API calls to Microsoft services
+On token capture, `resolveBackend` inspects the JWT `aud` claim:
 
-4. **Data Export** (Export Module)
-   - Fetches folder list from Microsoft APIs
-   - Downloads emails and attachments
-   - Saves files locally using File System Access API
-   - Manages progress and error reporting
+- `graph.microsoft.com` / `00000003-0000-0000-c000-000000000000` -> Resolves to **Microsoft Graph API v1.0**.
+- `https://outlook.office.com` -> Probes endpoints to resolve to **Outlook REST API (v2.0 / beta)**.
+
+#### Rate Limiting & Backoff
+
+- When encountering HTTP `429 Too Many Requests`, the API client parses `Retry-After`.
+- If missing, it applies an adaptive exponential backoff (`BACKOFF_BASE_MS` cap `2000ms`) using a 10-sample RTT (Round Trip Time) moving average plus jitter.
+
+#### Deduplicación
+
+- During initialization, the destination directories are scanned for files matching `__m-[0-9a-f]{16}.eml` or `__([A-Za-z0-9_-]{24}).eml`.
+- The extracted keys (`stableKey` based on FNV-1a-64 of the Message ID or `legacyKey`) are indexed to prevent re-downloading files on subsequent runs.
+
+---
 
 ## Development Setup
 
 ### Prerequisites
 
 - Node.js 18+
-- pnpm package manager
-- Chrome browser for testing
+- pnpm package manager (v11+)
 
 ### Installation
 
@@ -74,117 +103,42 @@ cd outlook-extractor
 
 # Install dependencies
 pnpm install
-
-# Run development server
-pnpm dev
 ```
 
 ### Development Scripts
 
-| Script            | Description                |
-| ----------------- | -------------------------- |
-| `pnpm typecheck`  | TypeScript type checking   |
-| `pnpm lint`       | ESLint code quality checks |
-| `pnpm format`     | Prettier code formatting   |
-| `pnpm test`       | Run Vitest test suite      |
-| `pnpm test:watch` | Run tests in watch mode    |
+| Script            | Command                                                              | Description                       |
+| ----------------- | -------------------------------------------------------------------- | --------------------------------- |
+| `pnpm build`      | `esbuild src/main.js --bundle --outfile=dist/content.js --sourcemap` | Bundles content script            |
+| `pnpm typecheck`  | `tsc --noEmit`                                                       | Run TypeScript compilation checks |
+| `pnpm lint`       | `eslint src/`                                                        | Lint codebase configurations      |
+| `pnpm format`     | `prettier --write src/`                                              | Auto-format source code           |
+| `pnpm test`       | `vitest run`                                                         | Run automated test suite          |
+| `pnpm test:watch` | `vitest`                                                             | Interactive test watch            |
 
-### Environment Variables
+---
 
-No environment variables required for development.
+## Testing & Security
 
-## Development Best Practices
+### Automated Tests
 
-### Code Quality
+The repository features unit tests written in Vitest using `happy-dom` to mock window, chrome-apis, and filesystem interfaces:
 
-#### TypeScript
-
-- Use JSDoc comments for all functions
-- Define interfaces in `src/types.js`
-- Run `pnpm typecheck` regularly
-
-#### Linting
-
-- Follow ESLint rules
-- Use Prettier for formatting
-- Run `pnpm lint` before committing
-
-#### Testing
-
-- Write comprehensive unit tests
-- Use Vitest for testing
-- Mock external API calls
-- Test error conditions
+- `tests/api.test.mjs`: Tests endpoint probing, JWT evaluation, and parameters.
+- `tests/folders.test.mjs` & `tests/export.test.mjs`: Tests DOM interaction and paging generators.
+- `tests/filesystem.test.mjs`: Verifies deduplication key generation and UTF-8 filename safety limits.
 
 ### Security
 
-#### Token Handling
+- **No external code execution:** The extension does not pull external scripts.
+- **Session-only tokens:** Access tokens are temporarily saved in `chrome.storage.session`. No disk writes are performed.
+- **HTTPS Enforcement:** All Microsoft API connections enforce SSL validation.
 
-- Store tokens in `chrome.storage.session`
-- Session-only storage (cleared on browser close)
-- No persistence to local storage
-
-#### API Security
-
-- Use HTTPS for all Microsoft API calls
-- Validate token format before use
-- Implement rate limiting
-- Handle errors without exposing sensitive data
-
-#### Content Security
-
-- No external scripts or iframes
-- No analytics or tracking
-- Minimal permissions required
-
-### Performance
-
-#### Resource Management
-
-- Implement request throttling
-- Use efficient data structures
-- Minimize DOM manipulation
-- Lazy load resources
-
-#### Error Handling
-
-- Graceful degradation
-- User-friendly error messages
-- Detailed logging for debugging
-
-## Contributing
-
-### Code Contributions
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests
-5. Submit a pull request
-
-### Bug Reports
-
-1. Open an issue in the repository
-2. Include reproduction steps
-3. Provide browser and version information
-4. Include any relevant logs
-
-### Documentation
-
-- Update README.md with new information
-- Add JSDoc comments for new functions
-- Document any API changes
+---
 
 ## License
 
-This project is licensed under the MIT License.
-
-## Acknowledgments
-
-- **Microsoft APIs**: Outlook REST API and Microsoft Graph API
-- **Chrome Extension APIs**: WebRequest, Storage, Scripting
-- **Development Tools**: TypeScript, ESLint, Prettier, Vitest
-- **Community**: Open source contributors and testers
+MIT License.
 
 ---
 
