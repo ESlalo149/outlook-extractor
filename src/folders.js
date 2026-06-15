@@ -1,5 +1,6 @@
 import { paged, topFoldersUrl, normalizeFolder } from './api.js';
-import { log, updateButtons } from './panel.js';
+import { log, safeErrorMessage } from './log.js';
+import { updateButtons } from './panel.js';
 import { state, ui } from './globals.js';
 
 /**
@@ -29,7 +30,7 @@ export async function fetchAndShowFolders(token, backend) {
     renderFolderCheckboxes();
     log.info(`${rawFolders.length} folder(s) loaded.`);
   } catch (err) {
-    log.error('loading folders: ' + ((err && /** @type {Error} */ (err).message) || String(err)));
+    log.error('loading folders: ' + safeErrorMessage(err));
     ui.folderList.replaceChildren(
       Object.assign(document.createElement('div'), {
         className: 'oeml-folder-error',

@@ -3,45 +3,10 @@ import { extractBearerToken } from './token.js';
 import { resolveBackend } from './api.js';
 import { fetchAndShowFolders } from './folders.js';
 import { state, ui } from './globals.js';
-
-let logScrollScheduled = false;
+import { log, safeErrorMessage } from './log.js';
 
 /** @type {boolean} */
 let isCollapsed = true;
-
-/**
- * @param {...any} args
- */
-export function log(...args) {
-  const line = args
-    .map((x) => {
-      if (typeof x === 'string') return x;
-      try {
-        return JSON.stringify(x);
-      } catch {
-        return String(x);
-      }
-    })
-    .join(' ');
-
-  console.log('[oeml]', ...args);
-  ui.logBox.insertAdjacentText('beforeend', line + '\n');
-
-  if (!logScrollScheduled) {
-    logScrollScheduled = true;
-    requestAnimationFrame(() => {
-      ui.logBox.scrollTop = ui.logBox.scrollHeight;
-      logScrollScheduled = false;
-    });
-  }
-}
-
-/** @param {...any} args */
-log.info = (...args) => log(...args);
-/** @param {...any} args */
-log.warn = (...args) => log('[WARN]', ...args);
-/** @param {...any} args */
-log.error = (...args) => log('[ERROR]', ...args);
 
 /**
  * @param {string} text
@@ -200,7 +165,7 @@ function createHeader() {
 
 /**
  * @param {HTMLButtonElement} helpBtn
- * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement, getToken: () => string, setToken: (newToken: string, masked: boolean) => void }}
+ * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement, getToken: () => string, setToken: (newToken: string, masked: boolean) => void, toggleBtn: HTMLButtonElement, tokenRow: HTMLDivElement }}
  */
 function createHelpSection(helpBtn) {
   let token = '';
@@ -249,11 +214,39 @@ function createHelpSection(helpBtn) {
   tokenInput.spellcheck = false;
   tokenInput.autocomplete = 'off';
 
+  let isTokenRevealed = false;
+  let lastTokenValue = '';
+
   tokenInput.addEventListener('input', () => {
-    if (!tokenInput.value.includes('•')) {
-      token = tokenInput.value;
+    if (!isTokenRevealed) return;
+    token = tokenInput.value;
+    lastTokenValue = token;
+  });
+
+  const tokenRow = document.createElement('div');
+  tokenRow.className = 'oeml-token-row';
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.className = 'oeml-btn oeml-btn-eye';
+  toggleBtn.textContent = '👁';
+  toggleBtn.title = 'Show token';
+  toggleBtn.type = 'button';
+
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    isTokenRevealed = !isTokenRevealed;
+    if (isTokenRevealed) {
+      tokenInput.value = token;
+      toggleBtn.textContent = '👁‍🗨';
+      toggleBtn.title = 'Hide token';
+    } else {
+      tokenInput.value = '••••••••';
+      toggleBtn.textContent = '👁';
+      toggleBtn.title = 'Show token';
     }
   });
+
+  tokenRow.append(tokenInput, toggleBtn);
 
   helpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   helpBtn.addEventListener('click', (e) => {
@@ -262,20 +255,21 @@ function createHelpSection(helpBtn) {
       setCollapsed(false);
     }
     help.classList.toggle('show');
-    tokenInput.classList.toggle('show');
+    tokenRow.classList.toggle('show');
   });
 
   const getToken = () => token;
   /**
    * @param {string} newToken
-   * @param {boolean} masked
+   * @param {boolean} _masked
    */
-  const setToken = (newToken, masked) => {
+  const setToken = (newToken, _masked) => {
     token = newToken;
-    tokenInput.value = masked ? '••••••••' : token;
+    lastTokenValue = newToken;
+    tokenInput.value = isTokenRevealed ? token : '••••••••';
   };
 
-  return { help, tokenInput, getToken, setToken };
+  return { help, tokenInput, getToken, setToken, toggleBtn, tokenRow };
 }
 
 /**
@@ -309,7 +303,7 @@ function createFolderSection() {
       const backend = await resolveBackend(token);
       await fetchAndShowFolders(token, backend);
     } catch (err) {
-      log.error((err && /** @type {Error} */ (err).message) || String(err));
+      log.error(safeErrorMessage(err));
     }
   });
 
@@ -402,7 +396,7 @@ export function buildUI() {
   panel.className = CLASS_COLLAPSED;
 
   const { header, stateBadge, helpBtn, themeBtn, toggle } = createHeader();
-  const { help, tokenInput, getToken, setToken } = createHelpSection(helpBtn);
+  const { help, tokenInput, getToken, setToken, tokenRow } = createHelpSection(helpBtn);
   const { folderSection, folderList, sortBtn, selectAllBtn, deselectAllBtn, subCb } =
     createFolderSection();
   const { buttons, pickBtn, testBtn, startBtn, stopBtn } = createButtonBar();
@@ -411,7 +405,7 @@ export function buildUI() {
 
   const body = document.createElement('div');
   body.className = 'oeml-body';
-  body.append(help, tokenInput, folderSection, buttons, status, logBox);
+  body.append(help, tokenRow, folderSection, buttons, status, logBox);
   panel.append(header, body);
   document.body.appendChild(panel);
 

@@ -104,7 +104,6 @@ export async function writeBytesSafe(dir, preferredName, bytes, stableKey, date)
       return name;
     } catch (e) {
       lastErr = e;
-      if (!(e instanceof TypeError)) throw e;
     }
   }
 

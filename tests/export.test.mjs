@@ -27,6 +27,7 @@ beforeEach(() => {
     () => {},
     { info: () => {}, warn: () => {}, error: () => {} },
   );
+  globalThis.safeErrorMessage = (err) => (err && /** @type {Error} */ (err).message) || String(err);
   globalThis.updateButtons = () => {};
   globalThis.setStatus = () => {};
   globalThis.setRunState = () => {};

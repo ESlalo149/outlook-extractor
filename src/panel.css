@@ -183,9 +183,18 @@
 #oeml-exporter-panel .oeml-note {
   color: var(--text-secondary);
 }
-#oeml-exporter-panel .oeml-input {
+#oeml-exporter-panel .oeml-token-row {
   display: none;
-  width: 100%;
+  gap: 4px;
+  align-items: flex-start;
+}
+#oeml-exporter-panel .oeml-token-row.show {
+  display: flex;
+}
+#oeml-exporter-panel .oeml-token-row .oeml-input {
+  display: block;
+  flex: 1;
+  width: 0;
   box-sizing: border-box;
   background: var(--bg-input);
   color: var(--text);
@@ -195,8 +204,20 @@
   font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   user-select: text;
 }
-#oeml-exporter-panel .oeml-input.show {
-  display: block;
+#oeml-exporter-panel .oeml-btn-eye {
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid var(--border-btn);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+#oeml-exporter-panel .oeml-btn-eye:hover {
+  background: var(--btn-hover);
+  color: var(--text);
 }
 #oeml-exporter-panel .oeml-buttons {
   display: flex;

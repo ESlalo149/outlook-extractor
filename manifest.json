@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Outlook EML Exporter",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "description": "Export Outlook Web mail to .eml files with attachments",
   "icons": {
     "16": "icons/icon16.png",

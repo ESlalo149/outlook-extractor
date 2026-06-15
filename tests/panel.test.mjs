@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { extractExports, setupGlobals } from './helpers.mjs';
 
 const panel = extractExports('src/panel.js');
+const logger = extractExports('src/log.js');
 
 beforeAll(() => {
   setupGlobals(['src/constants.js']);
@@ -120,7 +121,7 @@ describe('log', () => {
   it('formats messages with space separator', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
     globalThis.ui.logBox = { insertAdjacentText: vi.fn(), scrollTop: 0, scrollHeight: 100 };
-    panel.log('Hello', 'world');
+    logger.log('Hello', 'world');
     expect(ui.logBox.insertAdjacentText).toHaveBeenCalledWith('beforeend', 'Hello world\n');
     spy.mockRestore();
   });
@@ -128,7 +129,7 @@ describe('log', () => {
   it('log.warn prefixes with [WARN]', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
     globalThis.ui.logBox = { insertAdjacentText: vi.fn(), scrollTop: 0, scrollHeight: 100 };
-    panel.log.warn('test');
+    logger.log.warn('test');
     expect(ui.logBox.insertAdjacentText).toHaveBeenCalledWith('beforeend', '[WARN] test\n');
     spy.mockRestore();
   });

@@ -62,6 +62,7 @@ beforeEach(() => {
     vi.fn(),
     { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   );
+  globalThis.safeErrorMessage = (err) => (err && /** @type {Error} */ (err).message) || String(err);
   globalThis.extractBearerToken = vi.fn((s) => s);
   globalThis.requestCachedToken = vi.fn(() => Promise.resolve(null));
   globalThis.inspectJwt = vi.fn(() => null);

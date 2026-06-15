@@ -19,7 +19,8 @@ import {
   getOrCreateDir,
   scanExisting,
 } from './filesystem.js';
-import { log, updateButtons, setStatus, setRunState } from './panel.js';
+import { log, safeErrorMessage } from './log.js';
+import { updateButtons, setStatus, setRunState } from './panel.js';
 import { state, ui } from './globals.js';
 
 /** @type {AbortController|null} */
@@ -152,7 +153,7 @@ export async function startExport() {
     ui.setToken(token, false);
     updateButtons();
   } catch (err) {
-    log.error((err && /** @type {Error} */ (err).message) || String(err));
+    log.error(safeErrorMessage(err));
     return;
   }
 
@@ -174,14 +175,14 @@ export async function startExport() {
     setStatus('Export complete.');
   } catch (err) {
     if (
-      /** @type {DOMException} */ (err).name === 'AbortError' ||
-      (err && /** @type {Error} */ (err).message) === ABORT_MSG
+      (err && /** @type {DOMException} */ (err).name === 'AbortError') ||
+      safeErrorMessage(err) === ABORT_MSG
     ) {
       log.warn('Stopped by user.');
       setRunState('stopped');
       setStatus('Stopped.');
     } else {
-      log.error((err && /** @type {Error} */ (err).message) || String(err));
+      log.error(safeErrorMessage(err));
       setRunState('error');
       setStatus('Error. See log for details.');
     }

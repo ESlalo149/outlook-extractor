@@ -6,7 +6,7 @@ import {
 } from './constants.js';
 import { inspectJwt } from './jwt.js';
 import { sleep } from './utils.js';
-import { log } from './panel.js';
+import { log } from './log.js';
 
 /**
  * Pick Graph or Outlook-REST field/value based on backend kind.

@@ -1,5 +1,6 @@
 import { APP_ID } from './constants.js';
 import { state, ui } from './globals.js';
+import { log, safeErrorMessage } from './log.js';
 import {
   buildUI,
   setCollapsed,
@@ -7,7 +8,6 @@ import {
   toggleCollapsed,
   updateButtons,
   setStatus,
-  log,
 } from './panel.js';
 import { extractBearerToken, requestCachedToken } from './token.js';
 import { inspectJwt } from './jwt.js';
@@ -103,14 +103,14 @@ requestCachedToken()
         const backend = await resolveBackend(response.token);
         await fetchAndShowFolders(response.token, backend);
       } catch (e) {
-        log.warn('Auto-load folders failed:', (e && /** @type {Error} */ (e).message) || String(e));
+        log.warn('Auto-load folders failed:', safeErrorMessage(e));
       }
     } else {
       log.info('Open Outlook mail to auto-detect token, or paste one manually below.');
     }
   })
   .catch((err) => {
-    log.warn('Token initialization failed:', err?.message || String(err));
+    log.warn('Token initialization failed:', safeErrorMessage(err));
   });
 
 updateButtons();
@@ -130,8 +130,7 @@ async function pickFolder() {
       `Folder selected: ${/** @type {FileSystemDirectoryHandle} */ (state.rootDir).name || '(unnamed)'}`,
     );
   } catch (e) {
-    if (/** @type {DOMException} */ (e).name !== 'AbortError')
-      log.error((e && /** @type {Error} */ (e).message) || String(e));
+    if (e && /** @type {DOMException} */ (e).name !== 'AbortError') log.error(safeErrorMessage(e));
   }
 
   updateButtons();
@@ -184,6 +183,6 @@ async function testToken() {
 
     await fetchAndShowFolders(token, backend);
   } catch (err) {
-    log.error((err && /** @type {Error} */ (err).message) || String(err));
+    log.error(safeErrorMessage(err));
   }
 }
