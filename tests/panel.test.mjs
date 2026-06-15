@@ -133,3 +133,51 @@ describe('log', () => {
     spy.mockRestore();
   });
 });
+
+describe('buildUI (real DOM)', () => {
+  const realDocument = globalThis.document;
+
+  beforeEach(() => {
+    globalThis.document = realDocument;
+  });
+
+  it('returns all required UI refs', () => {
+    const uiRefs = panel.buildUI();
+    expect(uiRefs).toBeDefined();
+    expect(uiRefs.panel).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.panel.id).toBe(globalThis.APP_ID);
+    expect(uiRefs.header).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.toggle).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.stateBadge).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.themeBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.tokenInput).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.folderSection).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.folderList).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.pickBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.testBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.startBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.stopBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.status).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.logBox).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.selectAllBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.deselectAllBtn).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.subCb).toBeInstanceOf(HTMLElement);
+    expect(uiRefs.sortBtn).toBeInstanceOf(HTMLElement);
+    expect(typeof uiRefs.getToken).toBe('function');
+    expect(typeof uiRefs.setToken).toBe('function');
+  });
+
+  it('sets correct button classes with color variants', () => {
+    const uiRefs = panel.buildUI();
+    expect(uiRefs.pickBtn.className).toContain('oeml-btn-pick');
+    expect(uiRefs.testBtn.className).toContain('oeml-btn-test');
+    expect(uiRefs.startBtn.className).toContain('oeml-btn-start');
+    expect(uiRefs.stopBtn.className).toContain('oeml-btn-stop');
+  });
+
+  it('appends panel to document body', () => {
+    document.body.innerHTML = '';
+    const uiRefs = panel.buildUI();
+    expect(document.body.contains(uiRefs.panel)).toBe(true);
+  });
+});

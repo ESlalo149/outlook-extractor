@@ -26,6 +26,10 @@
   --btn-test: #5c2d91;
   --btn-start: #107c10;
   --btn-stop: #a4262c;
+  --badge-running: #107c10;
+  --badge-done: #0f6cbd;
+  --badge-stopped: #a4262c;
+  --badge-error: #a4262c;
   --help-code-bg: rgba(255,255,255,0.08);
   --scrollbar-thumb: rgba(255,255,255,0.25);
   --scrollbar-thumb-hover: rgba(255,255,255,0.4);
@@ -58,6 +62,10 @@
   --btn-test: #5c2d91;
   --btn-start: #107c10;
   --btn-stop: #a4262c;
+  --badge-running: #107c10;
+  --badge-done: #0f6cbd;
+  --badge-stopped: #a4262c;
+  --badge-error: #a4262c;
   --help-code-bg: rgba(0,0,0,0.06);
   --scrollbar-thumb: rgba(0,0,0,0.2);
   --scrollbar-thumb-hover: rgba(0,0,0,0.35);
@@ -108,10 +116,10 @@
   text-transform: uppercase;
   letter-spacing: .06em;
 }
-#oeml-exporter-panel .oeml-badge[data-state="running"] { background: #107c10; }
-#oeml-exporter-panel .oeml-badge[data-state="done"] { background: #0f6cbd; }
-#oeml-exporter-panel .oeml-badge[data-state="stopped"] { background: #a4262c; }
-#oeml-exporter-panel .oeml-badge[data-state="error"] { background: #a4262c; }
+#oeml-exporter-panel .oeml-badge[data-state="running"] { background: var(--badge-running); }
+#oeml-exporter-panel .oeml-badge[data-state="done"] { background: var(--badge-done); }
+#oeml-exporter-panel .oeml-badge[data-state="stopped"] { background: var(--badge-stopped); }
+#oeml-exporter-panel .oeml-badge[data-state="error"] { background: var(--badge-error); }
 #oeml-exporter-panel .oeml-toggle { font-size: 14px; }
 #oeml-exporter-panel .oeml-theme-btn {
   background: none;

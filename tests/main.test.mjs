@@ -137,3 +137,68 @@ describe('pickFolder', () => {
     );
   });
 });
+
+describe('testToken', () => {
+  const mockBackend = { kind: 'graph', base: 'https://graph.microsoft.com/v1.0' };
+
+  beforeEach(() => {
+    globalThis.ui.getToken = vi.fn(() => 'test-token-value');
+    globalThis.ui.logBox.textContent = 'previous-content';
+    globalThis.inspectJwt = vi.fn(() => ({
+      payload: { exp: 1767225600, preferred_username: 'user@test.com' },
+    }));
+    globalThis.resolveBackend = vi.fn(() => Promise.resolve(mockBackend));
+    globalThis.apiRequest = vi.fn(() => Promise.resolve({ id: 'me-id', displayName: 'User' }));
+    globalThis.summarizeMe = vi.fn(() => 'user@test.com');
+    globalThis.fetchAndShowFolders = vi.fn(() => Promise.resolve());
+  });
+
+  it('clears logBox and returns token from input', async () => {
+    await main.testToken();
+    expect(globalThis.ui.logBox.textContent).toBe('');
+    expect(globalThis.extractBearerToken).toHaveBeenCalledWith('test-token-value');
+  });
+
+  it('sets token in UI with valid=false before probe', async () => {
+    await main.testToken();
+    expect(globalThis.ui.setToken).toHaveBeenCalledWith('test-token-value', false);
+    expect(globalThis.updateButtons).toHaveBeenCalled();
+  });
+
+  it('logs JWT expiry and user when JWT payload present', async () => {
+    await main.testToken();
+    expect(globalThis.log.info).toHaveBeenCalledWith(expect.stringContaining('JWT exp'));
+    expect(globalThis.log.info).toHaveBeenCalledWith(expect.stringContaining('user@test.com'));
+  });
+
+  it('resolves backend and logs it', async () => {
+    await main.testToken();
+    expect(globalThis.resolveBackend).toHaveBeenCalledWith('test-token-value');
+    expect(globalThis.log.info).toHaveBeenCalledWith(expect.stringContaining('graph'));
+  });
+
+  it('performs identity and mail probes', async () => {
+    await main.testToken();
+    expect(globalThis.apiRequest).toHaveBeenCalledTimes(2);
+    expect(globalThis.log.info).toHaveBeenCalledWith(expect.stringContaining('Identity probe OK'));
+    expect(globalThis.log.info).toHaveBeenCalledWith(expect.stringContaining('Mail probe OK'));
+  });
+
+  it('sets token as valid and fetches folders after success', async () => {
+    await main.testToken();
+    expect(globalThis.ui.setToken).toHaveBeenLastCalledWith('test-token-value', true);
+    expect(globalThis.fetchAndShowFolders).toHaveBeenCalledWith('test-token-value', mockBackend);
+  });
+
+  it('logs error when resolveBackend rejects', async () => {
+    globalThis.resolveBackend = vi.fn(() => Promise.reject(new Error('Network error')));
+    await main.testToken();
+    expect(globalThis.log.error).toHaveBeenCalledWith('Network error');
+  });
+
+  it('handles error with null err object', async () => {
+    globalThis.resolveBackend = vi.fn(() => Promise.reject(null));
+    await main.testToken();
+    expect(globalThis.log.error).toHaveBeenCalledWith('null');
+  });
+});
