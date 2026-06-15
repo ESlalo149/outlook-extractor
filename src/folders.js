@@ -25,7 +25,6 @@ export async function fetchAndShowFolders(token, backend) {
     }
 
     state.folders = rawFolders;
-    state.selectedFolders = new Set(rawFolders.map((f) => f.id));
 
     renderFolderCheckboxes();
     log.info(`${rawFolders.length} folder(s) loaded.`);

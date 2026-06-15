@@ -331,7 +331,7 @@ function createFolderSection() {
   subLabel.className = 'oeml-folder-sub-label';
   const subCb = document.createElement('input');
   subCb.type = 'checkbox';
-  subCb.checked = true;
+  subCb.checked = false;
   subLabel.append(subCb, document.createTextNode(' Subs'));
 
   folderControls.append(sortBtn, selectAllBtn, deselectAllBtn, subLabel);

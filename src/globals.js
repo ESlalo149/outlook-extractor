@@ -4,7 +4,7 @@ const state = {
   exporting: false,
   folders: /** @type {import('./types').NormalizedFolder[]} */ ([]),
   selectedFolders: /** @type {Set<string>} */ (new Set()),
-  includeSubfolders: true,
+  includeSubfolders: false,
   sortByCount: true,
 };
 
