@@ -1,4 +1,4 @@
-# Outlook EML Exporter - Chrome Web Store Development Guide
+# Outlook EML Exporter
 
 ## Overview
 
