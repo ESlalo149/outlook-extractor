@@ -190,3 +190,7 @@ This project is licensed under the MIT License.
 
 _Last updated: 2026-06-14_
 _Version: 1.0.0_
+_Credits: This project is based on Outlook-EML-Exporter by DlfnAntx and modified by ESlalo149_
+
+DlfnAntx Github: https://github.com/DlfnAntx
+ESlalo149 Github: https://github.com/ESlalo149
