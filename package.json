@@ -1,7 +1,6 @@
 {
   "name": "outlook-extractor",
   "version": "1.0.0",
-  "private": true,
   "description": "Chrome extension to export Outlook Web mail to .eml files",
   "scripts": {
     "build": "esbuild src/main.js --bundle --outfile=dist/content.js --sourcemap",
