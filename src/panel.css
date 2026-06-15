@@ -181,20 +181,36 @@
   border-radius: 4px;
 }
 #oeml-exporter-panel .oeml-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   color: var(--text-secondary);
+}
+#oeml-exporter-panel .oeml-eye-btn {
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.7;
+  flex-shrink: 0;
+  font-variant-emoji: text;
+}
+#oeml-exporter-panel .oeml-eye-btn:hover {
+  opacity: 1;
 }
 #oeml-exporter-panel .oeml-token-row {
   display: none;
-  gap: 4px;
-  align-items: flex-start;
 }
 #oeml-exporter-panel .oeml-token-row.show {
-  display: flex;
+  display: block;
 }
 #oeml-exporter-panel .oeml-token-row .oeml-input {
   display: block;
-  flex: 1;
-  width: 0;
+  width: 100%;
   box-sizing: border-box;
   background: var(--bg-input);
   color: var(--text);
@@ -203,21 +219,6 @@
   padding: 6px;
   font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   user-select: text;
-}
-#oeml-exporter-panel .oeml-btn-eye {
-  padding: 6px 8px;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  border: 1px solid var(--border-btn);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-#oeml-exporter-panel .oeml-btn-eye:hover {
-  background: var(--btn-hover);
-  color: var(--text);
 }
 #oeml-exporter-panel .oeml-buttons {
   display: flex;

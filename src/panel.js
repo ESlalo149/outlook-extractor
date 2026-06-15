@@ -165,7 +165,7 @@ function createHeader() {
 
 /**
  * @param {HTMLButtonElement} helpBtn
- * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement, getToken: () => string, setToken: (newToken: string, masked: boolean) => void, toggleBtn: HTMLButtonElement, tokenRow: HTMLDivElement }}
+ * @returns {{ help: HTMLDivElement, tokenInput: HTMLTextAreaElement, getToken: () => string, setToken: (newToken: string, masked: boolean) => void, tokenRow: HTMLDivElement }}
  */
 function createHelpSection(helpBtn) {
   let token = '';
@@ -201,12 +201,6 @@ function createHelpSection(helpBtn) {
   }
   help.append(list);
 
-  const note = document.createElement('div');
-  note.className = 'oeml-note';
-  note.textContent =
-    'Exports .eml with attachments embedded. Drag the header to move; click it to collapse/expand.';
-  help.append(note);
-
   const tokenInput = document.createElement('textarea');
   tokenInput.className = 'oeml-input';
   tokenInput.rows = 5;
@@ -215,38 +209,45 @@ function createHelpSection(helpBtn) {
   tokenInput.autocomplete = 'off';
 
   let isTokenRevealed = false;
-  let lastTokenValue = '';
 
   tokenInput.addEventListener('input', () => {
     if (!isTokenRevealed) return;
     token = tokenInput.value;
-    lastTokenValue = token;
   });
 
-  const tokenRow = document.createElement('div');
-  tokenRow.className = 'oeml-token-row';
+  const note = document.createElement('div');
+  note.className = 'oeml-note';
 
-  const toggleBtn = document.createElement('button');
-  toggleBtn.className = 'oeml-btn oeml-btn-eye';
-  toggleBtn.textContent = '👁';
-  toggleBtn.title = 'Show token';
-  toggleBtn.type = 'button';
+  const noteText = document.createElement('span');
+  noteText.textContent =
+    'Exports .eml with attachments embedded. Drag the header to move; click it to collapse/expand.';
+  note.append(noteText);
 
-  toggleBtn.addEventListener('click', (e) => {
+  const eyeBtn = document.createElement('button');
+  eyeBtn.className = 'oeml-eye-btn';
+  eyeBtn.textContent = '\u25CE\uFE0E';
+  eyeBtn.title = 'Show token';
+  eyeBtn.type = 'button';
+  eyeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     isTokenRevealed = !isTokenRevealed;
     if (isTokenRevealed) {
       tokenInput.value = token;
-      toggleBtn.textContent = '👁‍🗨';
-      toggleBtn.title = 'Hide token';
+      eyeBtn.textContent = '\u2299\uFE0E';
+      eyeBtn.title = 'Hide token';
     } else {
-      tokenInput.value = '••••••••';
-      toggleBtn.textContent = '👁';
-      toggleBtn.title = 'Show token';
+      tokenInput.value = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+      eyeBtn.textContent = '\u25CE\uFE0E';
+      eyeBtn.title = 'Show token';
     }
   });
+  note.append(eyeBtn);
 
-  tokenRow.append(tokenInput, toggleBtn);
+  help.append(note);
+
+  const tokenRow = document.createElement('div');
+  tokenRow.className = 'oeml-token-row';
+  tokenRow.append(tokenInput);
 
   helpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   helpBtn.addEventListener('click', (e) => {
@@ -265,11 +266,10 @@ function createHelpSection(helpBtn) {
    */
   const setToken = (newToken, _masked) => {
     token = newToken;
-    lastTokenValue = newToken;
     tokenInput.value = isTokenRevealed ? token : '••••••••';
   };
 
-  return { help, tokenInput, getToken, setToken, toggleBtn, tokenRow };
+  return { help, tokenInput, getToken, setToken, tokenRow };
 }
 
 /**

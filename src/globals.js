@@ -41,11 +41,11 @@ const ui = new Proxy(uiTarget, {
       );
     }
     const key = typeof prop === 'symbol' ? prop : String(prop);
-    return /** @type {Record<string|symbol, any>} */ (target)[key];
+    return /** @type {any} */ (target)[key];
   },
   set(target, prop, value) {
     const key = typeof prop === 'symbol' ? prop : String(prop);
-    /** @type {Record<string|symbol, any>} */ (target)[key] = value;
+    /** @type {any} */ (target)[key] = value;
     isUiInitialized = true;
     return true;
   },

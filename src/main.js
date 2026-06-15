@@ -15,117 +15,131 @@ import { resolveBackend, apiRequest, summarizeMe } from './api.js';
 import { fetchAndShowFolders, renderFolderCheckboxes, refreshFolderChecks } from './folders.js';
 import { startExport, stopExport } from './export.js';
 
-const w = /** @type {any} */ (window);
-
-const existing = document.getElementById(APP_ID);
-if (existing) {
-  existing.remove();
-  if (w.__oeml_onResize) {
-    window.removeEventListener('resize', w.__oeml_onResize);
-    w.__oeml_onResize = null;
-  }
-}
-
-Object.assign(ui, buildUI());
-const { panel } = ui;
-
-setCollapsed(true);
-setupDrag(panel, ui.header, toggleCollapsed);
-
-const savedTheme = /** @type {'dark' | 'light'} */ (
-  localStorage.getItem('oeml-theme') ||
-    (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-);
+let onResize;
 
 /**
  * @param {'dark' | 'light'} theme
  */
 function setTheme(theme) {
-  panel.dataset.theme = theme;
-  ui.themeBtn.textContent = theme === 'dark' ? '☀' : '☾';
-  ui.themeBtn.title = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  const p = /** @type {HTMLDivElement} */ (ui.panel);
+  p.dataset.theme = theme;
+  const tb = /** @type {HTMLButtonElement} */ (ui.themeBtn);
+  tb.textContent = theme === 'dark' ? '☀' : '☾';
+  tb.title = theme === 'dark' ? 'Light mode' : 'Dark mode';
   localStorage.setItem('oeml-theme', theme);
 }
 
-setTheme(savedTheme);
-
-w.__oeml_onResize = () => {
-  const rect = panel.getBoundingClientRect();
-  const maxLeft = Math.max(0, window.innerWidth - rect.width);
-  const maxTop = Math.max(0, window.innerHeight - rect.height);
-  let nx = rect.left;
-  let ny = rect.top;
-
-  if (nx > maxLeft) nx = maxLeft;
-  if (ny > maxTop) ny = maxTop;
-
-  panel.style.left = `${nx}px`;
-  panel.style.top = `${ny}px`;
-};
-window.addEventListener('resize', w.__oeml_onResize);
-
-ui.tokenInput.addEventListener('input', updateButtons);
-ui.themeBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const next = panel.dataset.theme === 'dark' ? 'light' : 'dark';
-  setTheme(next);
-});
-ui.pickBtn.addEventListener('click', pickFolder);
-ui.testBtn.addEventListener('click', testToken);
-ui.startBtn.addEventListener('click', startExport);
-ui.stopBtn.addEventListener('click', stopExport);
-
-ui.selectAllBtn.addEventListener('click', () => {
-  state.folders.forEach((f) => state.selectedFolders.add(f.id));
-  refreshFolderChecks();
-});
-ui.deselectAllBtn.addEventListener('click', () => {
-  state.selectedFolders.clear();
-  refreshFolderChecks();
-});
-ui.subCb.addEventListener('change', () => {
-  state.includeSubfolders = ui.subCb.checked;
-});
-ui.sortBtn.addEventListener('click', () => {
-  state.sortByCount = !state.sortByCount;
-  ui.sortBtn.textContent = state.sortByCount ? '↓' : '×';
-  ui.sortBtn.title = state.sortByCount ? 'Sort by count (highest first)' : 'Default order';
-  renderFolderCheckboxes();
-});
-
-requestCachedToken()
-  .then(async (response) => {
-    if (response?.token) {
-      ui.setToken(response.token, true);
-      log.info('Token auto-detected from Outlook network requests.');
-      updateButtons();
-      try {
-        const backend = await resolveBackend(response.token);
-        await fetchAndShowFolders(response.token, backend);
-      } catch (e) {
-        log.warn('Auto-load folders failed:', safeErrorMessage(e));
-      }
-    } else {
-      log.info('Open Outlook mail to auto-detect token, or paste one manually below.');
+try {
+  const existing = document.getElementById(APP_ID);
+  if (existing) {
+    existing.remove();
+    if (onResize) {
+      window.removeEventListener('resize', onResize);
+      onResize = null;
     }
-  })
-  .catch((err) => {
-    log.warn('Token initialization failed:', safeErrorMessage(err));
+  }
+
+  Object.assign(ui, buildUI());
+
+  setCollapsed(true);
+  setupDrag(
+    /** @type {HTMLDivElement} */ (ui.panel),
+    /** @type {HTMLDivElement} */ (ui.header),
+    toggleCollapsed,
+  );
+
+  setTheme(
+    /** @type {'dark' | 'light'} */ (
+      localStorage.getItem('oeml-theme') ||
+        (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+    ),
+  );
+
+  const p = /** @type {HTMLDivElement} */ (ui.panel);
+  onResize = () => {
+    const rect = p.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - rect.width);
+    const maxTop = Math.max(0, window.innerHeight - rect.height);
+    let nx = rect.left;
+    let ny = rect.top;
+
+    if (nx > maxLeft) nx = maxLeft;
+    if (ny > maxTop) ny = maxTop;
+
+    p.style.left = `${nx}px`;
+    p.style.top = `${ny}px`;
+  };
+  window.addEventListener('resize', onResize);
+
+  const ti = /** @type {HTMLTextAreaElement} */ (ui.tokenInput);
+  ti.addEventListener('input', updateButtons);
+  const tb = /** @type {HTMLButtonElement} */ (ui.themeBtn);
+  tb.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = p.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+  });
+  /** @type {HTMLButtonElement} */ (ui.pickBtn).addEventListener('click', pickFolder);
+  /** @type {HTMLButtonElement} */ (ui.testBtn).addEventListener('click', testToken);
+  /** @type {HTMLButtonElement} */ (ui.startBtn).addEventListener('click', startExport);
+  /** @type {HTMLButtonElement} */ (ui.stopBtn).addEventListener('click', stopExport);
+
+  /** @type {HTMLButtonElement} */ (ui.selectAllBtn).addEventListener('click', () => {
+    state.folders.forEach((f) => state.selectedFolders.add(f.id));
+    refreshFolderChecks();
+  });
+  /** @type {HTMLButtonElement} */ (ui.deselectAllBtn).addEventListener('click', () => {
+    state.selectedFolders.clear();
+    refreshFolderChecks();
+  });
+  const sc = /** @type {HTMLInputElement} */ (ui.subCb);
+  sc.addEventListener('change', () => {
+    state.includeSubfolders = sc.checked;
+  });
+  const sb = /** @type {HTMLButtonElement} */ (ui.sortBtn);
+  sb.addEventListener('click', () => {
+    state.sortByCount = !state.sortByCount;
+    sb.textContent = state.sortByCount ? '↓' : '×';
+    sb.title = state.sortByCount ? 'Sort by count (highest first)' : 'Default order';
+    renderFolderCheckboxes();
   });
 
-updateButtons();
+  requestCachedToken()
+    .then(async (response) => {
+      if (response?.token) {
+        ui.setToken(response.token, true);
+        log.info('Token auto-detected from Outlook network requests.');
+        updateButtons();
+        try {
+          const backend = await resolveBackend(response.token);
+          await fetchAndShowFolders(response.token, backend);
+        } catch (e) {
+          log.warn('Auto-load folders failed:', safeErrorMessage(e));
+        }
+      } else {
+        log.info('Open Outlook mail to auto-detect token, or paste one manually below.');
+      }
+    })
+    .catch((err) => {
+      log.warn('Token initialization failed:', safeErrorMessage(err));
+    });
+
+  updateButtons();
+} catch (initErr) {
+  console.error('[oeml] Initialization failed:', initErr);
+}
 
 /**
  * @returns {Promise<void>}
  */
 async function pickFolder() {
-  if (!w.showDirectoryPicker) {
+  if (!(/** @type {any} */ (window).showDirectoryPicker)) {
     log.error('showDirectoryPicker not available. Use a Chromium-based browser.');
     return;
   }
 
   try {
-    state.rootDir = await w.showDirectoryPicker({ mode: 'readwrite' });
+    state.rootDir = await /** @type {any} */ (window).showDirectoryPicker({ mode: 'readwrite' });
     setStatus(
       `Folder selected: ${/** @type {FileSystemDirectoryHandle} */ (state.rootDir).name || '(unnamed)'}`,
     );
